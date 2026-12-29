@@ -1,0 +1,50 @@
+# Provenance, Licensing & Clean-Room Sources (`SOURCES.md`)
+
+This document provides a complete three-tier provenance ledger for every algorithm,
+test fixture, and verification reference in `moonbit-tensorly` (`moonport/tensorly@0.1.0`).
+
+---
+
+## 1. License & Upstream Attribution Summary
+
+| Component | License | Legal Provenance |
+|---|---|---|
+| `moonport/tensorly` core MoonBit library, `cmd/*`, `js/*`, `tools/*`, `examples/*` | **Apache-2.0** (verbatim OSI text, 11,358 B LF, SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`) | Original clean-room implementation by `moonport` contributors |
+| Upstream API & multilinear convention inspiration (`TensorLy`) | **BSD-3-Clause** (`Copyright (c) 2016-2026, TensorLy Developers`, `https://github.com/tensorly/tensorly`) | Public API conventions only; **zero** Python/C code or copyrighted datasets copied. Attribution preserved in `NOTICE`. |
+| Offline verification oracles (`verification/verify_oracle.py`, `verification/verify_tensorly.py`) | **Apache-2.0** (excluded from published MoonBit package via `.moonignore`) | Invokes external NumPy/SciPy/TensorLy strictly as offline CI comparison processes; never linked into or distributed inside the MoonBit package archive. |
+
+---
+
+## 2. Three-Tier Test Fixture Provenance Ledger
+
+| Fixture Path | Tier | License | Construction & Purpose |
+|---|---|---|---|
+| `examples/rank2_3d_exact.json` | **Tier 1 — Original Synthetic** | Apache-2.0 | Analytically constructed exact rank-2 $4 \times 3 \times 3$ Kruskal tensor ($w = [3.0, 1.7]$) for exact CP-ALS, HOSVD, and TT-SVD recovery verification. |
+| `examples/fluorescence_eems_v.tns` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic 3-way non-negative fluorescence excitation-emission matrix (EEM) chemometrics benchmark ($6 \times 5 \times 4$, 3 fluorophore components, `# UNITS: V`, `# SCALE: 1.0`). |
+| `examples/fluorescence_eems_mv.tns` | **Tier 1 — Original Synthetic** | Apache-2.0 | Exact physical unit-scaling invariance twin of `fluorescence_eems_v.tns` expressed in millivolts (`# UNITS: mV`, `# SCALE: 0.001`, raw values $\times 1000$). |
+| `examples/fluorescence_eems_utf16le.tns` | **Tier 1 — Original Synthetic** | Apache-2.0 | Exact vendor encoding invariance twin of `fluorescence_eems_v.tns` encoded in UTF-16 LE with BOM (`FF FE`) and Windows CRLF line endings. |
+| `examples/spatiotemporal_4d.json` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic 4-way spatio-temporal sensor field ($4 \times 3 \times 3 \times 4$) for arbitrary $N$-D Tucker HOSVD/HOOI, TT-SVD, TT-Rounding, `tt_norm`, and `tt_inner` verification. |
+| `examples/sparse_coo_3d.tns` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic sparse coordinate (`# FORMAT: coo`) non-negative $5 \times 4 \times 3$ tensor testing COO parsing and non-negative tensor factorization. |
+| `examples/fortran_order_3d.tns` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic Fortran column-major (`# ORDER: F`) $3 \times 4 \times 2$ tensor verifying exact F-order to internal C-order reordering parity with NumPy. |
+
+*Tier 2 (Public Domain) and Tier 3 (Third-Party Licensed / Literature Re-Encoded) fixtures*: **None** — all 7 shipped fixtures are 100% original synthetic Apache-2.0 data generated mathematically from first principles, eliminating third-party fixture copyright ambiguity.
+
+---
+
+## 3. Clean-Room Algorithmic References (Peer-Reviewed Literature)
+
+All numerical kernels in `linalg.mbt`, `tensor.mbt`, `cp.mbt`, `tucker.mbt`, and `tt.mbt` are implemented from first principles in pure MoonBit based on standard mathematical literature:
+
+1. **Multilinear Tensor Algebra & CP/PARAFAC ALS**: T. G. Kolda and B. W. Bader, *"Tensor Decompositions and Applications"*, SIAM Review, 51(3):455–500, 2009 (DOI: `10.1137/07070111X`).
+2. **Non-Negative CP via HALS (Hierarchical Alternating Least Squares)**: A. Cichocki and A.-H. Phan, *"Fast Local Algorithms for Large Scale Nonnegative Matrix and Tensor Factorizations"*, IEICE Transactions on Fundamentals, E92-A(3):708–721, 2009.
+3. **Tucker HOSVD & HOOI**: L. De Lathauwer, B. De Moor, and J. Vandewalle, *"A Multilinear Singular Value Decomposition"* and *"On the Best Rank-(R1, R2, ..., RN) Approximation of Higher-Order Tensors"*, SIAM J. Matrix Anal. Appl., 21(4):1253–1278 & 1324–1342, 2000.
+4. **Tensor-Train (TT-SVD & Algorithm 2 TT-Rounding)**: I. V. Oseledets, *"Tensor-Train Decomposition"*, SIAM J. Sci. Comput., 33(5):2295–2317, 2011 (DOI: `10.1137/090752286`).
+5. **One-Sided Jacobi SVD & Householder QR**: G. H. Golub and C. F. Van Loan, *"Matrix Computations"* (4th ed.), Johns Hopkins University Press, 2013; M. R. Hestenes, *"Inversion of Matrices by Biorthogonalization and Related Results"*, J. SIAM, 6(1):51–90, 1958.
+6. **TensorLy Public API Design Reference**: J. Kossaifi, Y. Panagakis, A. Anandkumar, and M. Pantic, *"TensorLy: Tensor Learning in Python"*, JMLR, 20(26):1–6, 2019 (`https://github.com/tensorly/tensorly`, BSD-3-Clause).
+
+---
+
+## 4. Packaging Isolation Guarantee
+
+- `.moonignore` excludes `_build/`, `target/`, `.git/`, `.github/`, `.mooncakes/`, `verification/`, `examples/public_consumer/`, `__pycache__/`, and `node_modules/` from `moon package`.
+- `tools/ci-package.py` verifies every real `moon package` archive via `tools/verify-package.py` and proves **9/9** adversarial ZIP mutants (missing/corrupted `LICENSE`, missing compliance docs, leaked `verification/` or `.git/`) are rejected fail-closed.
