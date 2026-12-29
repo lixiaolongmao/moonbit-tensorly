@@ -80,10 +80,14 @@ def main() -> int:
     cli_cp = run_cli_json(
         ["cp", str(EXAMPLES / "rank2_3d_exact.json"), "--rank", "2", "--max-iter", "200", "--tol", "1e-12"]
     )
-    tl_cp = parafac(x_r2, rank=2, n_iter_max=200, tol=1e-12)
+    # Disable TensorLy's fast-norm early-stop (`tol=0`) which can plateau around
+    # sqrt(eps) ~ 1e-8 due to ||X||^2 + ||X_hat||^2 - 2<X, X_hat> cancellation.
+    tl_cp = parafac(x_r2, rank=2, n_iter_max=200, init="svd", tol=0)
     tl_cp_recon = tl.cp_to_tensor(tl_cp)
     tl_cp_err = float(np.linalg.norm(x_r2 - tl_cp_recon) / np.linalg.norm(x_r2))
-    assert cli_cp["final_error"] < 1e-10 and tl_cp_err < 1e-10
+    assert cli_cp["final_error"] < 1e-10 and tl_cp_err < 1e-8, (
+        f"CP parity check failed: moonbit={cli_cp['final_error']:.3e}, tensorly={tl_cp_err:.3e}"
+    )
     print(
         f"[PASS] parafac_als matches upstream tensorly.decomposition.parafac "
         f"(moonbit={cli_cp['final_error']:.3e}, tensorly={tl_cp_err:.3e})"
