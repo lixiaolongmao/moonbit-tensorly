@@ -1,0 +1,318 @@
+// Generated file, DON'T EDIT IT
+package "moonport/tensorly"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn audit_cp(Tensor, CpTensor, Double, Bool) -> AuditCertificate
+
+pub fn audit_to_json(AuditCertificate) -> String
+
+pub fn audit_tt(Tensor, TtTensor, Double) -> AuditCertificate
+
+pub fn audit_tucker(Tensor, TuckerTensor, Double) -> AuditCertificate
+
+pub fn compute_mode_spectra(Tensor) -> Result[Array[ModeSpectrum], TensorError]
+
+pub fn cp_compression_ratio(CpTensor) -> Double
+
+pub fn cp_normalize(CpTensor) -> Result[CpTensor, TensorError]
+
+pub fn cp_to_json(TensorDocument, CpTensor, AuditCertificate, Bool) -> String
+
+pub fn cp_to_tensor(CpTensor) -> Result[Tensor, TensorError]
+
+pub fn decode_text_bytes(Bytes) -> Result[String, TensorError]
+
+pub fn decode_text_bytes_with_encoding(Bytes) -> Result[(String, DetectedEncoding), TensorError]
+
+pub fn demo_fluorescence_document() -> Result[TensorDocument, TensorError]
+
+pub fn diff_to_json(TensorDocument, TensorDocument, Double, Double, Double, Bool) -> String
+
+pub fn encode_utf16_bom_bytes(String, Bool) -> Bytes
+
+pub fn encode_utf8_bytes(String, Bool) -> Bytes
+
+pub fn error_to_json(TensorError) -> String
+
+pub fn fold(Tensor, Int32, Array[Int32]) -> Result[Tensor, TensorError]
+
+pub fn format_fixed(Double, Int32) -> String
+
+pub fn format_sci(Double, Int32) -> String
+
+pub fn hosvd(Tensor, Array[Int32]) -> Result[TuckerTensor, TensorError]
+
+pub let json_schema_version : String
+
+pub fn khatri_rao(Array[Tensor], Int32) -> Result[Tensor, TensorError]
+
+pub fn kronecker(Array[Tensor]) -> Result[Tensor, TensorError]
+
+pub fn matmul(Tensor, Tensor) -> Result[Tensor, TensorError]
+
+pub fn matmul_a_bt(Tensor, Tensor) -> Result[Tensor, TensorError]
+
+pub fn matmul_at_b(Tensor, Tensor) -> Result[Tensor, TensorError]
+
+pub let max_input_bytes : Int32
+
+pub fn mode_dot(Tensor, Tensor, Int32) -> Result[Tensor, TensorError]
+
+pub fn mttkrp(Tensor, Array[Tensor], Int32) -> Result[Tensor, TensorError]
+
+pub fn multi_mode_dot(Tensor, Array[Tensor], Array[Int32], Bool) -> Result[Tensor, TensorError]
+
+pub fn non_negative_parafac(Tensor, CpConfig) -> Result[CpTensor, TensorError]
+
+pub fn orthogonality_defect(Tensor) -> Result[Double, TensorError]
+
+pub fn parafac_als(Tensor, CpConfig) -> Result[CpTensor, TensorError]
+
+pub fn parse_tensor_auto(String) -> Result[TensorDocument, TensorError]
+
+pub fn parse_tensor_bytes(Bytes) -> Result[TensorDocument, TensorError]
+
+pub fn parse_tensor_json(String) -> Result[TensorDocument, TensorError]
+
+pub fn parse_tensor_text(String) -> Result[TensorDocument, TensorError]
+
+pub fn qr_thin(Tensor) -> Result[QrResult, TensorError]
+
+pub fn render_audit_html(TensorDocument, Array[ModeSpectrum], CpTensor, AuditCertificate, TuckerTensor, AuditCertificate, TtTensor, AuditCertificate) -> String
+
+pub fn render_decomposition_svg(TensorDocument, Array[ModeSpectrum], CpTensor, AuditCertificate, TuckerTensor, AuditCertificate, TtTensor, AuditCertificate) -> String
+
+pub fn serialize_tensor_json(TensorDocument) -> String
+
+pub fn serialize_tensor_text(TensorDocument) -> String
+
+pub fn solve_linear(Tensor, Tensor) -> Result[Tensor, TensorError]
+
+pub fn solve_regularized_or_pinv(Tensor, Tensor, Double) -> Result[Tensor, TensorError]
+
+pub fn svd_thin(Tensor) -> Result[SvdResult, TensorError]
+
+pub fn sym_eigen(Tensor) -> Result[SymEigenResult, TensorError]
+
+pub fn tensor_info_to_json(TensorDocument, Array[ModeSpectrum]) -> String
+
+pub fn truncated_svd(Tensor, Int32) -> Result[SvdResult, TensorError]
+
+pub fn tt_add(TtTensor, TtTensor) -> Result[TtTensor, TensorError]
+
+pub fn tt_compression_ratio(TtTensor) -> Double
+
+pub fn tt_inner(TtTensor, TtTensor) -> Result[Double, TensorError]
+
+pub fn tt_norm(TtTensor) -> Result[Double, TensorError]
+
+pub fn tt_relative_distance(TtTensor, TtTensor) -> Result[Double, TensorError]
+
+pub fn tt_round(TtTensor, Array[Int32], Double) -> Result[TtTensor, TensorError]
+
+pub fn tt_scale(TtTensor, Double) -> Result[TtTensor, TensorError]
+
+pub fn tt_svd(Tensor, Array[Int32], Double) -> Result[TtTensor, TensorError]
+
+pub fn tt_to_json(TensorDocument, TtTensor, AuditCertificate, String) -> String
+
+pub fn tt_to_tensor(TtTensor) -> Result[Tensor, TensorError]
+
+pub fn tucker_compression_ratio(TuckerTensor) -> Double
+
+pub fn tucker_energy_ranks(Tensor, Double) -> Result[Array[Int32], TensorError]
+
+pub fn tucker_hooi(Tensor, TuckerConfig) -> Result[TuckerTensor, TensorError]
+
+pub fn tucker_to_json(TensorDocument, TuckerTensor, AuditCertificate, Bool) -> String
+
+pub fn tucker_to_tensor(TuckerTensor) -> Result[Tensor, TensorError]
+
+pub fn unfold(Tensor, Int32) -> Result[Tensor, TensorError]
+
+pub fn unfold_to_json(TensorDocument, Int32, Tensor) -> String
+
+// Errors
+
+// Types and methods
+type AuditCertificate
+pub fn AuditCertificate::certified(Self) -> Bool
+pub fn AuditCertificate::checks(Self) -> Array[AuditCheck]
+pub fn AuditCertificate::claimed_rel_error(Self) -> Double
+pub fn AuditCertificate::compression_ratio(Self) -> Double
+pub fn AuditCertificate::energy_defect(Self) -> Double
+pub fn AuditCertificate::error_discrepancy(Self) -> Double
+pub fn AuditCertificate::max_orthogonality_defect(Self) -> Double
+pub fn AuditCertificate::method_name(Self) -> String
+pub fn AuditCertificate::original_norm(Self) -> Double
+pub fn AuditCertificate::reconstructed_norm(Self) -> Double
+pub fn AuditCertificate::reconstructed_rel_error(Self) -> Double
+
+type AuditCheck
+pub fn AuditCheck::detail(Self) -> String
+pub fn AuditCheck::measured(Self) -> Double
+pub fn AuditCheck::name(Self) -> String
+pub fn AuditCheck::passed(Self) -> Bool
+pub fn AuditCheck::threshold(Self) -> Double
+
+type CpConfig
+pub fn CpConfig::init(Self) -> CpInit
+pub fn CpConfig::n_iter_max(Self) -> Int32
+pub fn CpConfig::new(Int32) -> Self
+pub fn CpConfig::normalize_factors(Self) -> Bool
+pub fn CpConfig::rank(Self) -> Int32
+pub fn CpConfig::ridge(Self) -> Double
+pub fn CpConfig::tol(Self) -> Double
+pub fn CpConfig::with_init(Self, CpInit) -> Self
+pub fn CpConfig::with_max_iter(Self, Int32) -> Self
+pub fn CpConfig::with_normalize(Self, Bool) -> Self
+pub fn CpConfig::with_ridge(Self, Double) -> Self
+pub fn CpConfig::with_tol(Self, Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CpInit {
+  SvdInit
+  DeterministicInit(Int32)
+}
+
+type CpTensor
+pub fn CpTensor::converged(Self) -> Bool
+pub fn CpTensor::factors(Self) -> Array[Tensor]
+pub fn CpTensor::final_error(Self) -> Double
+pub fn CpTensor::from_parts(Array[Double], Array[Tensor], Double) -> Result[Self, TensorError]
+pub fn CpTensor::iterations(Self) -> Int32
+pub fn CpTensor::param_count(Self) -> Int32
+pub fn CpTensor::rank(Self) -> Int32
+pub fn CpTensor::rec_errors(Self) -> Array[Double]
+pub fn CpTensor::shape(Self) -> Array[Int32]
+pub fn CpTensor::weights(Self) -> Array[Double]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DetectedEncoding {
+  Utf8
+  Utf8Bom
+  Utf16LeBom
+  Utf16BeBom
+}
+pub impl Show for DetectedEncoding
+
+type ModeSpectrum
+pub fn ModeSpectrum::cumulative_energy(Self) -> Array[Double]
+pub fn ModeSpectrum::frobenius_norm(Self) -> Double
+pub fn ModeSpectrum::mode(Self) -> Int32
+pub fn ModeSpectrum::mode_dim(Self) -> Int32
+pub fn ModeSpectrum::numerical_rank(Self) -> Int32
+pub fn ModeSpectrum::singular_values(Self) -> Array[Double]
+
+type QrResult
+pub fn QrResult::q(Self) -> Tensor
+pub fn QrResult::r(Self) -> Tensor
+
+type SvdResult
+pub fn SvdResult::singular_values(Self) -> Array[Double]
+pub fn SvdResult::u(Self) -> Tensor
+pub fn SvdResult::vt(Self) -> Tensor
+
+type SymEigenResult
+pub fn SymEigenResult::eigenvalues(Self) -> Array[Double]
+pub fn SymEigenResult::eigenvectors(Self) -> Tensor
+
+type Tensor
+pub fn Tensor::add(Self, Self) -> Result[Self, TensorError]
+pub fn Tensor::copy(Self) -> Self
+pub fn Tensor::dim(Self, Int32) -> Result[Int32, TensorError]
+pub fn Tensor::eye(Int32) -> Result[Self, TensorError]
+pub fn Tensor::frobenius_norm(Self) -> Double
+pub fn Tensor::from_array(Array[Int32], Array[Double]) -> Result[Self, TensorError]
+pub fn Tensor::full(Array[Int32], Double) -> Result[Self, TensorError]
+pub fn Tensor::get(Self, Array[Int32]) -> Result[Double, TensorError]
+pub fn Tensor::get_flat(Self, Int32) -> Result[Double, TensorError]
+pub fn Tensor::get_mat(Self, Int32, Int32) -> Result[Double, TensorError]
+pub fn Tensor::hadamard(Self, Self) -> Result[Self, TensorError]
+pub fn Tensor::inner_product(Self, Self) -> Result[Double, TensorError]
+pub fn Tensor::matrix(Int32, Int32, Array[Double]) -> Result[Self, TensorError]
+pub fn Tensor::max_abs(Self) -> Double
+pub fn Tensor::min_value(Self) -> Double
+pub fn Tensor::ndim(Self) -> Int32
+pub fn Tensor::ones(Array[Int32]) -> Result[Self, TensorError]
+pub fn Tensor::permute(Self, Array[Int32]) -> Result[Self, TensorError]
+pub fn Tensor::relative_error(Self, Self) -> Result[Double, TensorError]
+pub fn Tensor::reshape(Self, Array[Int32]) -> Result[Self, TensorError]
+pub fn Tensor::scale(Self, Double) -> Result[Self, TensorError]
+pub fn Tensor::shape(Self) -> Array[Int32]
+pub fn Tensor::size(Self) -> Int32
+pub fn Tensor::strides(Self) -> Array[Int32]
+pub fn Tensor::sub(Self, Self) -> Result[Self, TensorError]
+pub fn Tensor::to_array(Self) -> Array[Double]
+pub fn Tensor::transpose_2d(Self) -> Result[Self, TensorError]
+pub fn Tensor::vector(Array[Double]) -> Result[Self, TensorError]
+pub fn Tensor::with_value(Self, Array[Int32], Double) -> Result[Self, TensorError]
+pub fn Tensor::zeros(Array[Int32]) -> Result[Self, TensorError]
+
+type TensorDocument
+pub fn TensorDocument::name(Self) -> String
+pub fn TensorDocument::new(String, String, Double, String, Tensor) -> Result[Self, TensorError]
+pub fn TensorDocument::order(Self) -> String
+pub fn TensorDocument::scale(Self) -> Double
+pub fn TensorDocument::source_format(Self) -> String
+pub fn TensorDocument::tensor(Self) -> Tensor
+pub fn TensorDocument::units(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TensorError {
+  EmptyShape(String)
+  InvalidDimension(String)
+  ShapeMismatch(String)
+  IndexOutOfBounds(String)
+  InvalidMode(String)
+  InvalidRank(String)
+  InvalidParameter(String)
+  NonFiniteValue(String)
+  NonPositiveWeight(String)
+  ConvergenceError(String)
+  ParseError(Int32, String)
+  EncodingError(String)
+  SizeLimitExceeded(Int32, Int32)
+  SingularMatrix(String)
+}
+pub fn TensorError::code(Self) -> String
+pub fn TensorError::message(Self) -> String
+pub impl Show for TensorError
+
+type TtTensor
+pub fn TtTensor::cores(Self) -> Array[Tensor]
+pub fn TtTensor::final_error(Self) -> Double
+pub fn TtTensor::from_parts(Array[Tensor], Double) -> Result[Self, TensorError]
+pub fn TtTensor::param_count(Self) -> Int32
+pub fn TtTensor::ranks(Self) -> Array[Int32]
+pub fn TtTensor::shape(Self) -> Array[Int32]
+
+type TuckerConfig
+pub fn TuckerConfig::n_iter_max(Self) -> Int32
+pub fn TuckerConfig::new(Array[Int32]) -> Self
+pub fn TuckerConfig::ranks(Self) -> Array[Int32]
+pub fn TuckerConfig::tol(Self) -> Double
+pub fn TuckerConfig::use_hooi(Self) -> Bool
+pub fn TuckerConfig::with_hooi(Self, Bool) -> Self
+pub fn TuckerConfig::with_max_iter(Self, Int32) -> Self
+pub fn TuckerConfig::with_tol(Self, Double) -> Self
+
+type TuckerTensor
+pub fn TuckerTensor::converged(Self) -> Bool
+pub fn TuckerTensor::core(Self) -> Tensor
+pub fn TuckerTensor::factors(Self) -> Array[Tensor]
+pub fn TuckerTensor::final_error(Self) -> Double
+pub fn TuckerTensor::from_parts(Tensor, Array[Tensor], Double) -> Result[Self, TensorError]
+pub fn TuckerTensor::iterations(Self) -> Int32
+pub fn TuckerTensor::original_shape(Self) -> Array[Int32]
+pub fn TuckerTensor::param_count(Self) -> Int32
+pub fn TuckerTensor::ranks(Self) -> Array[Int32]
+pub fn TuckerTensor::rec_errors(Self) -> Array[Double]
+
+// Type aliases
+
+// Traits
