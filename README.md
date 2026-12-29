@@ -45,7 +45,7 @@ Raw Bytes (UTF-8 / UTF-8 BOM / UTF-16 LE|BE BOM, <= 16 MiB)
 
 ## Quickstart (Build, Test & Run from Source)
 
-> **Live Package & Green CI**: Published live on [mooncakes.io/docs/lixiaolongmao/tensorly](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`moon add lixiaolongmao/tensorly@0.1.0`). Verified green on GitHub Actions [CI Run 52542362490](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52542362490) (`moonc v1.0.0-rc3`).
+> **Live Package & Green CI**: Published live on [mooncakes.io/docs/lixiaolongmao/tensorly](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`moon add lixiaolongmao/tensorly@0.2.0`). Verified green on GitHub Actions [CI Run 52546176721](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52546176721) (`moonc v1.0.0-rc3`).
 
 ### Prerequisites
 - MoonBit toolchain (`moonc >= 1.0.0-rc1`; verified on `moonc v1.0.0-rc3+59b6157b9`)
