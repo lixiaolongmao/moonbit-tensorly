@@ -1,10 +1,10 @@
 # moonbit-tensorly 项目申报书
 
 ## 基本信息
-- 项目名称：moonbit-tensorly：纯 MoonBit 多维张量分解与多重线性代数库（`moonport/tensorly`）
-- 参赛者：moonport
-- 联系方式：https://github.com/moonport/moonbit-tensorly
-- GitHub 仓库链接：https://github.com/moonport/moonbit-tensorly（含 12 个有效 commits，无空提交或凑数拆分）
+- 项目名称：moonbit-tensorly：纯 MoonBit 多维张量分解与多重线性代数库（`lixiaolongmao/tensorly`）
+- 参赛者：lixiaolongmao
+- 联系方式：https://github.com/lixiaolongmao/moonbit-tensorly
+- GitHub 仓库链接：https://github.com/lixiaolongmao/moonbit-tensorly（含 13 个有效 commits，无空提交或凑数拆分）
 - 项目方向：MoonBit 科学计算基础库 / 多重线性代数基础设施
 - 是否为移植项目：是（洁净室移植自 TensorLy，BSD-3-Clause）
 
@@ -18,7 +18,7 @@
 ## 预期使用场景
 1. **浏览器 Wasm-GC 端侧高维光谱与传感分解**：分析化学或物理工程师在浏览器导入三维荧光 EEM 张量（含 UTF-16 LE BOM 及 `V`/`mV` 单位文件），调用 `parse_tensor_bytes`、`non_negative_parafac` 与 `render_decomposition_svg` 完成端侧组分分解与误差审计。
 2. **CLI 批处理与 CI 数值门禁**：数据工程团队通过 `tools/tensorly.cjs` 对多维张量批量执行 `cp`/`tucker`/`tt`/`tt-round` 压缩及 `audit`/`diff` 门禁，借助退出码（`0`/`2`/`3`）与 `--out --exclusive` 原子写入接入自动化流水线。
-3. **上游基础库集成**：模型压缩或时空场降阶应用引入 `moonport/tensorly`，复用 `tucker_hooi`、`tt_svd`、`tt_round`、免展开 `tt_norm`/`tt_inner` 及 `audit_cp`/`audit_tucker`/`audit_tt` 核验（见 `examples/public_consumer`）。
+3. **上游基础库集成**：模型压缩或时空场降阶应用引入 `lixiaolongmao/tensorly`，复用 `tucker_hooi`、`tt_svd`、`tt_round`、免展开 `tt_norm`/`tt_inner` 及 `audit_cp`/`audit_tucker`/`audit_tt` 核验（见 `examples/public_consumer`）。
 
 ## 核心功能范围
 - N 维 C-order `Tensor::from_array`、`unfold`/`fold`、`mode_dot`/`multi_mode_dot`、`kronecker`、`khatri_rao`、`mttkrp`；

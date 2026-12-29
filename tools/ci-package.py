@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package integrity & 9-mutant adversarial ZIP rejection gate for `moonport/tensorly`."""
+"""Package integrity & 9-mutant adversarial ZIP rejection gate for `lixiaolongmao/tensorly`."""
 
 from __future__ import annotations
 

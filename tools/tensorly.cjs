@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
-const SCHEMA = "moonport.tensorly.v1";
+const SCHEMA = "lixiaolongmao.tensorly.v1";
 const VERSION = "0.1.0";
 const MAX_INPUT_BYTES = 16 * 1024 * 1024; // 16 MiB fail-closed cap
 

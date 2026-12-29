@@ -1,6 +1,6 @@
 ///|
 /// Schema version identifier embedded in all structured JSON outputs.
-pub let json_schema_version : String = "moonport.tensorly.v1"
+pub let json_schema_version : String = "lixiaolongmao.tensorly.v1"
 
 ///|
 /// Formats a finite `Double` with exact fixed `decimals` digits (`0..=12`),
@@ -743,7 +743,7 @@ pub fn render_audit_html(
   }
   buf.write_string("</tbody></table>\n")
   buf.write_string(
-    "<footer>Generated offline by moonport/tensorly@0.1.0 (schema: " +
+    "<footer>Generated offline by lixiaolongmao/tensorly@0.1.0 (schema: " +
     json_schema_version +
     ", zero external assets).</footer>\n",
   )

@@ -63,7 +63,7 @@ def main() -> int:
     ver_obj = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else {}
     check(
         "version_flag_schema",
-        r.returncode == 0 and ver_obj.get("schema") == "moonport.tensorly.v1" and ver_obj.get("max_input_bytes") == 16777216,
+        r.returncode == 0 and ver_obj.get("schema") == "lixiaolongmao.tensorly.v1" and ver_obj.get("max_input_bytes") == 16777216,
     )
 
     # 03. info on JSON exact rank-2 fixture

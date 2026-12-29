@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""5-run median Release benchmark across js, wasm-gc, and native targets for moonport/tensorly."""
+"""5-run median Release benchmark across js, wasm-gc, and native targets for lixiaolongmao/tensorly."""
 
 from __future__ import annotations
 

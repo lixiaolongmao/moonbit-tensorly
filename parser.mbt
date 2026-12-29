@@ -1112,7 +1112,7 @@ pub fn parse_tensor_json(text : String) -> Result[TensorDocument, TensorError] {
               "format" | "schema" =>
                 match v {
                   JStr(s) =>
-                    if s != "tensorly-v1" && s != "moonport.tensorly.v1" {
+                    if s != "tensorly-v1" && s != "lixiaolongmao.tensorly.v1" {
                       return Err(
                         ParseError(
                           1,

@@ -1,4 +1,4 @@
-# `moonport/tensorly` Executable Examples
+# `lixiaolongmao/tensorly` Executable Examples
 
 These executable `mbt check` examples are verified across `js`, `wasm-gc`, and `native` by `moon test --deny-warn`.
 

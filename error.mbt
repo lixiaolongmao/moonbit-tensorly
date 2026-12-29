@@ -1,5 +1,5 @@
 ///|
-/// Unified fail-closed error type for all `moonport/tensorly` tensor operations,
+/// Unified fail-closed error type for all `lixiaolongmao/tensorly` tensor operations,
 /// multilinear decompositions, byte/text/JSON parsers, and verification routines.
 #derive(Eq, Debug)
 pub(all) enum TensorError {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Optional upstream TensorLy cross-verification oracle (runs in CI when `tensorly` is installed).
 
-Cross-checks `moonport/tensorly` CLI outputs directly against upstream `tensorly`
+Cross-checks `lixiaolongmao/tensorly` CLI outputs directly against upstream `tensorly`
 (https://github.com/tensorly/tensorly, BSD-3-Clause) for:
   - `tensorly.unfold` across all modes
   - `tensorly.decomposition.tucker` (HOSVD & HOOI core norm & reconstruction error)

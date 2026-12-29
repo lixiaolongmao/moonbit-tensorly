@@ -1,8 +1,8 @@
-# moonbit-tensorly (`moonport/tensorly`)
+# moonbit-tensorly (`lixiaolongmao/tensorly`)
 
 **Clean-room pure MoonBit multi-way tensor decomposition & multilinear algebra library** inspired by [TensorLy](https://github.com/tensorly/tensorly) (BSD-3-Clause), engineered for zero-dependency execution across **`js`**, **`wasm-gc`**, and **`native`** on MoonBit 1.0 (`moonc >= 1.0.0-rc1`, verified on `moonc v1.0.0-rc3+59b6157b9`).
 
-`moonport/tensorly` provides arbitrary-order N-D dense tensors, exact TensorLy C-order mode unfolding/folding and `mode_dot`, pure-MoonBit high-precision numerical linear algebra (QR-preconditioned One-Sided Hestenes-Jacobi SVD, Householder QR, symmetric Jacobi eigensolver, pivoted linear solver with SVD pseudoinverse fallback), **CP / PARAFAC ALS**, **Non-Negative CP (HALS)**, **Tucker HOSVD & HOOI**, **Tensor-Train (TT-SVD, Oseledets TT-Rounding, core-space `tt_norm` / `tt_inner` / `tt_add`)**, fail-closed UTF-8/UTF-16 byte parsing with physical unit-scaling invariance, independent audit certificates, and offline SVG/HTML5 reporting.
+`lixiaolongmao/tensorly` provides arbitrary-order N-D dense tensors, exact TensorLy C-order mode unfolding/folding and `mode_dot`, pure-MoonBit high-precision numerical linear algebra (QR-preconditioned One-Sided Hestenes-Jacobi SVD, Householder QR, symmetric Jacobi eigensolver, pivoted linear solver with SVD pseudoinverse fallback), **CP / PARAFAC ALS**, **Non-Negative CP (HALS)**, **Tucker HOSVD & HOOI**, **Tensor-Train (TT-SVD, Oseledets TT-Rounding, core-space `tt_norm` / `tt_inner` / `tt_add`)**, fail-closed UTF-8/UTF-16 byte parsing with physical unit-scaling invariance, independent audit certificates, and offline SVG/HTML5 reporting.
 
 ---
 
@@ -45,7 +45,7 @@ Raw Bytes (UTF-8 / UTF-8 BOM / UTF-16 LE|BE BOM, <= 16 MiB)
 
 ## Quickstart (Build, Test & Run from Source)
 
-> **Publication Status Note**: This repository is currently in pre-publication hackathon review (`moonport/tensorly@0.1.0`). Use local source or `moon.work` workspace builds below until live `mooncakes.io` publication completes.
+> **Publication Status Note**: This repository is currently in pre-publication hackathon review (`lixiaolongmao/tensorly@0.1.0`). Use local source or `moon.work` workspace builds below until live `mooncakes.io` publication completes.
 
 ### Prerequisites
 - MoonBit toolchain (`moonc >= 1.0.0-rc1`; verified on `moonc v1.0.0-rc3+59b6157b9`)
@@ -81,7 +81,7 @@ moon run cmd/render_html --target wasm-gc > dashboard.html
 See [examples/public_consumer/](examples/public_consumer/main.mbt) for a complete standalone consumer and [README.mbt.md](README.mbt.md) for 6 executable `mbt check` doc-tests:
 
 ```moonbit
-// moon.pkg: import { "moonport/tensorly" @tensorly }
+// moon.pkg: import { "lixiaolongmao/tensorly" @tensorly }
 match @tensorly.demo_fluorescence_document() {
   Ok(doc) => {
     let x = doc.tensor()
@@ -171,7 +171,7 @@ node tools/tensorly.cjs render-html examples/fluorescence_eems_v.tns --rank 3 --
 cat examples/rank2_3d_exact.json | node tools/tensorly.cjs info --stdin
 ```
 
-- **Schema & Exit Codes**: JSON responses emit `"schema": "moonport.tensorly.v1"`. Exit `0` = success / certified / diff passed; Exit `2` = CLI arg, I/O, `> 16 MiB`, encoding/BOM/NUL/surrogate, parse, or `--exclusive` collision error; Exit `3` = audit failure (`certified: false`) or `diff` threshold exceeded.
+- **Schema & Exit Codes**: JSON responses emit `"schema": "lixiaolongmao.tensorly.v1"`. Exit `0` = success / certified / diff passed; Exit `2` = CLI arg, I/O, `> 16 MiB`, encoding/BOM/NUL/surrogate, parse, or `--exclusive` collision error; Exit `3` = audit failure (`certified: false`) or `diff` threshold exceeded.
 - **Fail-Closed Formats**: `.tns` enforces `# SHAPE:`, `# UNITS:` (`V`/`mV`/`uV`/`kV`/`m`/`cm`/`mm`/`um`/`km`/`in`/`Pa`/`kPa`/`MPa`/`dimensionless`), `# SCALE:`, `# ORDER: C|F`, `# FORMAT: dense|coo` (rejecting unknown directives or unrecognized units without explicit `# SCALE:` with 1-based line numbers). `.json` accepts structured objects (`format: "tensorly-v1"`) or rectangular nested numeric arrays.
 
 ---

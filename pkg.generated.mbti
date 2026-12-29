@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "moonport/tensorly"
+package "lixiaolongmao/tensorly"
 
 import {
   "moonbitlang/core/debug",

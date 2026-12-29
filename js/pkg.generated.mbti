@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "moonport/tensorly/js"
+package "lixiaolongmao/tensorly/js"
 
 // Values
 pub fn cli_audit(Bytes, String, Int32, String, Double) -> String

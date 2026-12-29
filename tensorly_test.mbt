@@ -789,7 +789,7 @@ test "error_codes_and_messages_exhaustive" {
   assert_eq(e3.code(), "SIZE_LIMIT_EXCEEDED")
   assert_eq(e4.code(), "ENCODING_ERROR")
   let js = @tensorly.error_to_json(e2)
-  assert_true(js.contains("moonport.tensorly.v1"))
+  assert_true(js.contains("lixiaolongmao.tensorly.v1"))
   assert_true(js.contains("PARSE_ERROR"))
 }
 
@@ -873,7 +873,7 @@ test "tensor_info_unfold_cp_tucker_tt_diff_json_schemas" {
   let x = doc.tensor()
   let spectra = expect_ok(@tensorly.compute_mode_spectra(x))
   let info_js = @tensorly.tensor_info_to_json(doc, spectra)
-  assert_true(info_js.contains("moonport.tensorly.v1"))
+  assert_true(info_js.contains("lixiaolongmao.tensorly.v1"))
   assert_true(info_js.contains("\"command\": \"info\""))
   let unf = expect_ok(@tensorly.unfold(x, 0))
   let unf_js = @tensorly.unfold_to_json(doc, 0, unf)
