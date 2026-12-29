@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python verification dependencies
+        run: python3 -m pip install --upgrade numpy scipy tensorly
+
+      - name: 1. Enforce moonc >= 1.0.0-rc1 compiler floor
+        run: |
+          moon version --all
+          python3 tools/check-moonc-version.py
+
+      - name: 2. Check MoonBit formatting
+        run: moon fmt --check
+
+      - name: 3. Verify frozen .mbti public API snapshot
+        run: |
+          moon info --target wasm-gc
+          git diff --exit-code -- '*.mbti'
+
+      - name: 4. Type-check all targets with --deny-warn
+        run: moon check --target all --deny-warn
+
+      - name: 5. Run full 3-backend test suite (including README.mbt.md doc-tests)
+        run: |
+          moon test --target js --deny-warn
+          moon test --target wasm-gc --deny-warn
+          moon test --target native --deny-warn
+
+      - name: 6. Build 3-backend Release artifacts with --deny-warn
+        run: |
+          moon build --target js --release --deny-warn
+          moon build --target wasm-gc --release --deny-warn
+          moon build --target native --release --deny-warn
+
+      - name: 7. Package integrity & 9-mutant ZIP rejection gate
+        run: python3 tools/ci-package.py
+
+      - name: 8. CLI subprocess contract tests (34 tests)
+        run: python3 tools/ci-consumers.py
+
+      - name: 9. Standalone public consumer across js, wasm-gc, native
+        run: python3 tools/ci-public-consumer.py
+
+      - name: 10. Executable demos & SVG/HTML sanity check
+        run: |
+          moon run cmd/main --target wasm-gc
+          moon run cmd/audit_suite --target wasm-gc
+          moon run cmd/render_svg --target wasm-gc | head -n 1 | grep -q "^<svg "
+          moon run cmd/render_html --target wasm-gc | head -n 1 | grep -q "^<!DOCTYPE html>"
+
+      - name: 11. Independent NumPy/SciPy & upstream TensorLy oracles + clean tree check
+        run: |
+          python3 verification/verify_oracle.py
+          python3 verification/verify_tensorly.py
+          git diff --exit-code

@@ -1,6 +1,6 @@
-/_build
-/target
-/.mooncakes
+_build/
+target/
+.mooncakes/
 *.pkg.zip
 __pycache__/
 *.pyc

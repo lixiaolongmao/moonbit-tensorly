@@ -1,0 +1,5 @@
+import {
+  "moonport/tensorly" @tensorly,
+}
+
+pkgtype(kind: "executable")
