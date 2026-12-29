@@ -281,12 +281,14 @@ def main() -> int:
     print(f"[PASS] Fortran ORDER:F parity vs NumPy: max_err={for_err:.3e}")
 
     # 8. 3-backend stdout parity (js vs wasm-gc vs native on cmd/main & cmd/audit_suite)
-    exe_ext = ".exe" if sys.platform.startswith("win") else ""
     for bin_name in ("main", "audit_suite"):
+        native_dir = REPO_ROOT / f"_build/native/release/build/cmd/{bin_name}"
+        native_exe = native_dir / f"{bin_name}.exe"
+        native_bin = native_exe if native_exe.is_file() else (native_dir / bin_name)
         cmds = {
             "js": ["node", str(REPO_ROOT / f"_build/js/release/build/cmd/{bin_name}/{bin_name}.js")],
             "wasm-gc": ["moonrun", str(REPO_ROOT / f"_build/wasm-gc/release/build/cmd/{bin_name}/{bin_name}.wasm")],
-            "native": [str(REPO_ROOT / f"_build/native/release/build/cmd/{bin_name}/{bin_name}{exe_ext}")],
+            "native": [str(native_bin)],
         }
         outs = {}
         for tgt, cmd in cmds.items():

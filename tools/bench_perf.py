@@ -54,7 +54,11 @@ def main() -> int:
     for target in ("js", "wasm-gc", "native"):
         run_build_release(target)
 
-    exe_ext = ".exe" if sys.platform.startswith("win") else ""
+    def resolve_native_bin(bin_name: str) -> str:
+        native_dir = REPO_ROOT / f"_build/native/release/build/cmd/{bin_name}"
+        native_exe = native_dir / f"{bin_name}.exe"
+        return str(native_exe if native_exe.is_file() else (native_dir / bin_name))
+
     workloads = {
         "cmd/main": {
             "js": ["node", str(REPO_ROOT / "_build/js/release/build/cmd/main/main.js")],
@@ -62,9 +66,7 @@ def main() -> int:
                 "moonrun",
                 str(REPO_ROOT / "_build/wasm-gc/release/build/cmd/main/main.wasm"),
             ],
-            "native": [
-                str(REPO_ROOT / f"_build/native/release/build/cmd/main/main{exe_ext}")
-            ],
+            "native": [resolve_native_bin("main")],
         },
         "cmd/audit_suite": {
             "js": [
@@ -75,12 +77,7 @@ def main() -> int:
                 "moonrun",
                 str(REPO_ROOT / "_build/wasm-gc/release/build/cmd/audit_suite/audit_suite.wasm"),
             ],
-            "native": [
-                str(
-                    REPO_ROOT
-                    / f"_build/native/release/build/cmd/audit_suite/audit_suite{exe_ext}"
-                )
-            ],
+            "native": [resolve_native_bin("audit_suite")],
         },
     }
 
