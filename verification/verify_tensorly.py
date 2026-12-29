@@ -68,7 +68,7 @@ def load_tns_tensor(path: Path) -> np.ndarray:
 def main() -> int:
     try:
         import tensorly as tl
-        from tensorly.decomposition import non_negative_tucker, parafac, tensor_train, tucker
+        from tensorly.decomposition import non_negative_tucker_hals, parafac, tensor_train, tucker
     except ImportError as exc:
         print(f"ERROR: upstream `tensorly` package not installed: {exc}", file=sys.stderr)
         return 1
@@ -127,7 +127,7 @@ def main() -> int:
     assert tt_diff < 1e-11, f"TT-SVD drift vs tensorly: {tt_diff}"
     print(f"[PASS] tt_svd matches upstream tensorly.decomposition.tensor_train (err_diff={tt_diff:.3e})")
 
-    # 5. Non-Negative Tucker parity vs tensorly.decomposition.non_negative_tucker (12x10x8 hyperspectral cube)
+    # 5. Non-Negative Tucker parity vs tensorly.decomposition.non_negative_tucker_hals (12x10x8 hyperspectral cube)
     x_hyper = load_tns_tensor(EXAMPLES / "hyperspectral_cube_3d.tns")
     cli_nt = run_cli_json([
         "ntucker",
@@ -139,15 +139,15 @@ def main() -> int:
         "--tol",
         "1e-9",
     ])
-    tl_nt = non_negative_tucker(x_hyper, rank=[3, 3, 3], n_iter_max=400, init="svd", tol=1e-9)
+    tl_nt = non_negative_tucker_hals(x_hyper, rank=[3, 3, 3], n_iter_max=400, init="svd", tol=1e-9)
     tl_nt_recon = tl.tucker_to_tensor(tl_nt)
     tl_nt_err = float(np.linalg.norm(x_hyper - tl_nt_recon) / np.linalg.norm(x_hyper))
     assert cli_nt["final_error"] < 1e-3 and tl_nt_err < 1e-2, (
-        f"Non-Negative Tucker check failed: moonbit={cli_nt['final_error']:.3e}, tensorly={tl_nt_err:.3e}"
+        f"Non-Negative Tucker HALS check failed: moonbit={cli_nt['final_error']:.3e}, tensorly_hals={tl_nt_err:.3e}"
     )
     print(
-        f"[PASS] non_negative_tucker matches upstream tensorly.decomposition.non_negative_tucker "
-        f"(moonbit={cli_nt['final_error']:.3e}, tensorly={tl_nt_err:.3e})"
+        f"[PASS] non_negative_tucker matches upstream tensorly.decomposition.non_negative_tucker_hals "
+        f"(moonbit={cli_nt['final_error']:.3e}, tensorly_hals={tl_nt_err:.3e})"
     )
 
     # 6. Masked CP-ALS Tensor Completion parity vs tensorly.decomposition.parafac(..., mask=mask)
