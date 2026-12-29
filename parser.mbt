@@ -195,11 +195,60 @@ fn parse_strict_int(tok : String, line : Int32) -> Result[Int32, TensorError] {
 }
 
 ///|
-/// Strict IEEE-754 decimal float parser supporting standard scientific notation (`e`/`E`)
-/// and Fortran `D`/`d` exponent notation, rejecting NaN, Inf, and trailing garbage fail-closed.
-fn parse_strict_double(
+/// Computes `10.0^exp` for non-negative integer `exp` via exact IEEE-754 binary
+/// exponentiation (zero `@math.pow` cross-platform libm drift).
+fn pow10_pos_ieee(exp : Int32) -> Double {
+  let mut result = 1.0
+  let mut base = 10.0
+  let mut e = exp
+  while e > 0 {
+    if (e & 1) == 1 {
+      result = result * base
+    }
+    e = e >> 1
+    if e > 0 {
+      base = base * base
+    }
+  }
+  result
+}
+
+///|
+/// Scales a non-negative `Double` mantissa by `10^exp10` safely without premature
+/// overflow or underflow (splits extreme negative exponents across two divisions).
+fn scale_by_pow10(mantissa : Double, exp10 : Int32) -> Double {
+  if mantissa == 0.0 || exp10 == 0 {
+    return mantissa
+  }
+  if exp10 > 308 {
+    return mantissa * pow10_pos_ieee(308) * 1.0e10
+  }
+  if exp10 > 0 {
+    return mantissa * pow10_pos_ieee(exp10)
+  }
+  let neg_e = -exp10
+  if neg_e <= 308 {
+    mantissa / pow10_pos_ieee(neg_e)
+  } else if neg_e <= 340 {
+    // Handle subnormal range without overflowing denominator 10^neg_e
+    let part1 = mantissa / pow10_pos_ieee(300)
+    part1 / pow10_pos_ieee(neg_e - 300)
+  } else {
+    0.0
+  }
+}
+
+///|
+/// Strict IEEE-754 decimal float parser.
+/// - When `strict_json` is `false` (`.tns` mode): allows leading `+`, `.5`, `1.`,
+///   and Fortran `D`/`d` exponents.
+/// - When `strict_json` is `true` (RFC 8259 JSON mode): rejects leading `+`,
+///   leading zeros (`01`), bare `.5`/`1.`, and Fortran `D`/`d` exponents.
+/// Uses exact integer mantissa accumulation + IEEE-754 binary exponentiation (no `@math.pow`).
+fn parse_strict_double_ex(
   tok : String,
   line : Int32,
+  strict_json : Bool,
 ) -> Result[Double, TensorError] {
   let chars = tok.to_array()
   let n = chars.length()
@@ -212,42 +261,103 @@ fn parse_strict_double(
     neg = true
     i = 1
   } else if chars[0] == '+' {
+    if strict_json {
+      return Err(
+        ParseError(
+          line,
+          "Leading '+' is not permitted in JSON number '" + tok + "'",
+        ),
+      )
+    }
     i = 1
   }
-  let mut int_part = 0.0
-  let mut frac_part = 0.0
-  let mut frac_scale = 0.1
-  let mut has_digits = false
+  let int_start = i
+  let mut sig_acc : Int64 = 0L
+  let mut sig_digits = 0
+  let mut extra_int_exp = 0
+  let mut int_digits = 0
   while i < n {
     let cp = chars[i].to_int()
     if cp >= 48 && cp <= 57 {
-      has_digits = true
-      int_part = int_part * 10.0 + (cp - 48).to_double()
+      int_digits = int_digits + 1
+      let d = cp - 48
+      if sig_digits == 0 && d == 0 {
+        // Leading zero; still counted in int_digits
+        ()
+      } else if sig_digits < 18 {
+        sig_acc = sig_acc * 10L + d.to_int64()
+        sig_digits = sig_digits + 1
+      } else {
+        extra_int_exp = extra_int_exp + 1
+      }
       i = i + 1
     } else {
       break
     }
   }
+  if strict_json {
+    if int_digits == 0 {
+      return Err(
+        ParseError(
+          line,
+          "JSON number requires leading integer digit in '" + tok + "'",
+        ),
+      )
+    }
+    if int_digits > 1 && chars[int_start] == '0' {
+      return Err(
+        ParseError(
+          line,
+          "Leading zeros are not permitted in JSON number '" + tok + "'",
+        ),
+      )
+    }
+  }
+  let mut frac_digits = 0
+  let mut frac_scale_exp = 0
   if i < n && chars[i] == '.' {
     i = i + 1
     while i < n {
       let cp = chars[i].to_int()
       if cp >= 48 && cp <= 57 {
-        has_digits = true
-        frac_part = frac_part + (cp - 48).to_double() * frac_scale
-        frac_scale = frac_scale * 0.1
+        frac_digits = frac_digits + 1
+        let d = cp - 48
+        if sig_digits == 0 && d == 0 {
+          frac_scale_exp = frac_scale_exp - 1
+        } else if sig_digits < 18 {
+          sig_acc = sig_acc * 10L + d.to_int64()
+          sig_digits = sig_digits + 1
+          frac_scale_exp = frac_scale_exp - 1
+        }
         i = i + 1
       } else {
         break
       }
     }
+    if strict_json && frac_digits == 0 {
+      return Err(
+        ParseError(
+          line,
+          "JSON number requires digits after decimal point in '" + tok + "'",
+        ),
+      )
+    }
   }
-  if !has_digits {
+  if int_digits == 0 && frac_digits == 0 {
     return Err(ParseError(line, "Invalid numeric literal '" + tok + "'"))
   }
   let mut exp_val = 0
-  if i < n &&
-    (chars[i] == 'e' || chars[i] == 'E' || chars[i] == 'd' || chars[i] == 'D') {
+  let is_exp_char = if i < n {
+    let ch = chars[i]
+    if strict_json {
+      ch == 'e' || ch == 'E'
+    } else {
+      ch == 'e' || ch == 'E' || ch == 'd' || ch == 'D'
+    }
+  } else {
+    false
+  }
+  if is_exp_char {
     i = i + 1
     let mut exp_neg = false
     if i < n && chars[i] == '-' {
@@ -285,12 +395,9 @@ fn parse_strict_double(
       ),
     )
   }
-  let mantissa = int_part + frac_part
-  let scaled = if exp_val == 0 {
-    mantissa
-  } else {
-    mantissa * @math.pow(10.0, exp_val.to_double())
-  }
+  let total_exp = exp_val + extra_int_exp + frac_scale_exp
+  let mantissa = sig_acc.to_double()
+  let scaled = scale_by_pow10(mantissa, total_exp)
   let val = if neg { -scaled } else { scaled }
   if !is_finite(val) {
     return Err(
@@ -301,6 +408,53 @@ fn parse_strict_double(
     )
   }
   Ok(val)
+}
+
+///|
+fn parse_strict_double(
+  tok : String,
+  line : Int32,
+) -> Result[Double, TensorError] {
+  parse_strict_double_ex(tok, line, false)
+}
+
+///|
+/// Maps recognized scaled physical unit tags to their canonical SI base unit label
+/// when writing normalized `# SCALE: 1.0` round-trip documents.
+fn canonical_base_unit(unit_tag : String) -> String {
+  match unit_tag {
+    "V"
+    | "volt"
+    | "volts"
+    | "mV"
+    | "millivolt"
+    | "millivolts"
+    | "uV"
+    | "microvolt"
+    | "microvolts"
+    | "kV"
+    | "kilovolt"
+    | "kilovolts" => "V"
+    "m"
+    | "meter"
+    | "meters"
+    | "METER"
+    | "cm"
+    | "centimeter"
+    | "CM"
+    | "mm"
+    | "millimeter"
+    | "MM"
+    | "um"
+    | "micrometer"
+    | "km"
+    | "kilometer"
+    | "in"
+    | "inch"
+    | "IN" => "m"
+    "Pa" | "kPa" | "MPa" => "Pa"
+    other => other
+  }
 }
 
 ///|
@@ -409,12 +563,16 @@ fn parse_directive(trimmed_after_hash : String) -> (String, String)? {
 pub fn parse_tensor_text(text : String) -> Result[TensorDocument, TensorError] {
   let lines = split_lines(text)
   let mut name = "unnamed"
+  let mut has_name = false
+  let mut has_version = false
   let mut units = "dimensionless"
   let mut has_units = false
   let mut explicit_scale = 1.0
   let mut has_explicit_scale = false
   let mut order = "C"
+  let mut has_order = false
   let mut data_format = "dense"
+  let mut has_format = false
   let mut shape : Array[Int32] = []
   let mut has_shape = false
   let dense_values : Array[Double] = []
@@ -448,12 +606,19 @@ pub fn parse_tensor_text(text : String) -> Result[TensorDocument, TensorError] {
         Some((key, val)) =>
           match key {
             "NAME" => {
+              if has_name {
+                return Err(ParseError(line_no, "Duplicate NAME directive"))
+              }
               if val.length() == 0 {
                 return Err(ParseError(line_no, "Empty NAME directive"))
               }
               name = val
+              has_name = true
             }
-            "VERSION" =>
+            "VERSION" => {
+              if has_version {
+                return Err(ParseError(line_no, "Duplicate VERSION directive"))
+              }
               if val != "1" &&
                 val != "v1" &&
                 to_upper_ascii(val) != "TENSORLY-V1" {
@@ -466,7 +631,12 @@ pub fn parse_tensor_text(text : String) -> Result[TensorDocument, TensorError] {
                   ),
                 )
               }
+              has_version = true
+            }
             "SHAPE" => {
+              if has_shape {
+                return Err(ParseError(line_no, "Duplicate SHAPE directive"))
+              }
               let toks = split_numeric_tokens(val)
               if toks.length() == 0 {
                 return Err(ParseError(line_no, "Empty SHAPE directive"))
@@ -493,13 +663,19 @@ pub fn parse_tensor_text(text : String) -> Result[TensorDocument, TensorError] {
               has_shape = true
             }
             "UNITS" | "UNIT" => {
+              if has_units {
+                return Err(ParseError(line_no, "Duplicate UNITS directive"))
+              }
               if val.length() == 0 {
                 return Err(ParseError(line_no, "Empty UNITS directive"))
               }
               units = val
               has_units = true
             }
-            "SCALE" =>
+            "SCALE" => {
+              if has_explicit_scale {
+                return Err(ParseError(line_no, "Duplicate SCALE directive"))
+              }
               match parse_strict_double(val, line_no) {
                 Err(e) => return Err(e)
                 Ok(sc) => {
@@ -512,7 +688,11 @@ pub fn parse_tensor_text(text : String) -> Result[TensorDocument, TensorError] {
                   has_explicit_scale = true
                 }
               }
+            }
             "ORDER" => {
+              if has_order {
+                return Err(ParseError(line_no, "Duplicate ORDER directive"))
+              }
               let ord = to_upper_ascii(val)
               if ord != "C" && ord != "F" {
                 return Err(
@@ -523,8 +703,12 @@ pub fn parse_tensor_text(text : String) -> Result[TensorDocument, TensorError] {
                 )
               }
               order = ord
+              has_order = true
             }
             "FORMAT" => {
+              if has_format {
+                return Err(ParseError(line_no, "Duplicate FORMAT directive"))
+              }
               let fmt = to_upper_ascii(val)
               if fmt == "DENSE" {
                 data_format = "dense"
@@ -538,6 +722,7 @@ pub fn parse_tensor_text(text : String) -> Result[TensorDocument, TensorError] {
                   ),
                 )
               }
+              has_format = true
             }
             other =>
               return Err(
@@ -821,17 +1006,61 @@ fn JsonCursor::parse_string(self : JsonCursor) -> Result[String, TensorError] {
               ParseError(self.line, "NUL escape \\u0000 not permitted"),
             )
           }
-          if cp >= 0xD800 && cp <= 0xDFFF {
+          if cp >= 0xD800 && cp <= 0xDBFF {
+            // RFC 8259 UTF-16 surrogate pair: must be immediately followed by \uDC00..\uDFFF
+            if self.pos + 5 >= self.chars.length() ||
+              self.chars[self.pos] != '\\' ||
+              self.chars[self.pos + 1] != 'u' {
+              return Err(
+                ParseError(
+                  self.line,
+                  "Unpaired UTF-16 high surrogate escape \\uXXXX in JSON string",
+                ),
+              )
+            }
+            let mut low = 0
+            for k = 0; k < 4; k = k + 1 {
+              match hex_digit_val(self.chars[self.pos + 2 + k]) {
+                None =>
+                  return Err(
+                    ParseError(
+                      self.line,
+                      "Invalid hex digit in low surrogate \\uXXXX escape",
+                    ),
+                  )
+                Some(hv) => low = (low << 4) | hv
+              }
+            }
+            if low < 0xDC00 || low > 0xDFFF {
+              return Err(
+                ParseError(
+                  self.line,
+                  "Invalid low surrogate following high surrogate in JSON string",
+                ),
+              )
+            }
+            self.pos = self.pos + 6
+            let combined = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00)
+            match combined.to_char() {
+              Some(decoded) => buf.write_char(decoded)
+              None =>
+                return Err(
+                  ParseError(self.line, "Invalid surrogate pair code point"),
+                )
+            }
+          } else if cp >= 0xDC00 && cp <= 0xDFFF {
             return Err(
               ParseError(
                 self.line,
-                "Surrogate escape \\uXXXX is not permitted in tensor metadata",
+                "Unpaired UTF-16 low surrogate escape \\uXXXX in JSON string",
               ),
             )
-          }
-          match cp.to_char() {
-            Some(decoded) => buf.write_char(decoded)
-            None => return Err(ParseError(self.line, "Invalid Unicode escape"))
+          } else {
+            match cp.to_char() {
+              Some(decoded) => buf.write_char(decoded)
+              None =>
+                return Err(ParseError(self.line, "Invalid Unicode escape"))
+            }
           }
         }
         other =>
@@ -875,7 +1104,7 @@ fn JsonCursor::parse_number(self : JsonCursor) -> Result[Double, TensorError] {
   for i = start; i < self.pos; i = i + 1 {
     buf.write_char(self.chars[i])
   }
-  parse_strict_double(buf.to_string(), self.line)
+  parse_strict_double_ex(buf.to_string(), self.line, true)
 }
 
 ///|
@@ -1106,8 +1335,20 @@ pub fn parse_tensor_json(text : String) -> Result[TensorDocument, TensorError] {
           let mut shape : Array[Int32] = []
           let mut has_shape = false
           let mut data_val : JsonVal? = None
+          let seen_keys : Array[String] = []
           for i = 0; i < fields.length(); i = i + 1 {
             let (k, v) = fields[i]
+            for prev_i = 0; prev_i < seen_keys.length(); prev_i = prev_i + 1 {
+              if seen_keys[prev_i] == k {
+                return Err(
+                  ParseError(
+                    1,
+                    "Duplicate JSON tensor key '" + k + "' (fail-closed)",
+                  ),
+                )
+              }
+            }
+            seen_keys.push(k)
             match k {
               "format" | "schema" =>
                 match v {
@@ -1244,6 +1485,18 @@ pub fn parse_tensor_json(text : String) -> Result[TensorDocument, TensorError] {
               match flatten_nested_json_array(dv) {
                 Err(e) => Err(e)
                 Ok((inferred_shape, flat_raw)) => {
+                  if has_shape &&
+                    inferred_shape.length() > 1 &&
+                    !shapes_equal(shape, inferred_shape) {
+                    return Err(
+                      ShapeMismatch(
+                        "JSON explicit 'shape' " +
+                        format_shape(shape) +
+                        " conflicts with nested 'data' shape " +
+                        format_shape(inferred_shape),
+                      ),
+                    )
+                  }
                   let final_shape = if has_shape {
                     shape
                   } else {
@@ -1344,12 +1597,19 @@ fn json_escape(s : String) -> String {
 
 ///|
 /// Serializes a `TensorDocument` into canonical C-order JSON (`format = "tensorly-v1"`).
+/// When `doc.scale() != 1.0`, canonicalizes recognized scaled SI unit labels (e.g. `mV` -> `V`)
+/// so the emitted `scale = 1.0` physical values remain physically truthful upon round-trip.
 pub fn serialize_tensor_json(doc : TensorDocument) -> String {
+  let emitted_units = if doc.scale != 1.0 {
+    canonical_base_unit(doc.units)
+  } else {
+    doc.units
+  }
   let buf = StringBuilder()
   buf.write_string("{\n")
   buf.write_string("  \"format\": \"tensorly-v1\",\n")
   buf.write_string("  \"name\": \"" + json_escape(doc.name) + "\",\n")
-  buf.write_string("  \"units\": \"" + json_escape(doc.units) + "\",\n")
+  buf.write_string("  \"units\": \"" + json_escape(emitted_units) + "\",\n")
   buf.write_string("  \"scale\": 1.0,\n")
   buf.write_string("  \"order\": \"C\",\n")
   buf.write_string("  \"shape\": " + format_shape(doc.tensor.shape) + ",\n")
@@ -1366,11 +1626,18 @@ pub fn serialize_tensor_json(doc : TensorDocument) -> String {
 
 ///|
 /// Serializes a `TensorDocument` into canonical C-order `.tns` text format.
+/// When `doc.scale() != 1.0`, canonicalizes recognized scaled SI unit labels (e.g. `mV` -> `V`)
+/// so the emitted `# SCALE: 1.0` physical values remain physically truthful upon round-trip.
 pub fn serialize_tensor_text(doc : TensorDocument) -> String {
+  let emitted_units = if doc.scale != 1.0 {
+    canonical_base_unit(doc.units)
+  } else {
+    doc.units
+  }
   let buf = StringBuilder()
   buf.write_string("# TENSORLY-V1\n")
   buf.write_string("# NAME: " + doc.name + "\n")
-  buf.write_string("# UNITS: " + doc.units + "\n")
+  buf.write_string("# UNITS: " + emitted_units + "\n")
   buf.write_string("# SCALE: 1.0\n")
   buf.write_string("# ORDER: C\n")
   buf.write_string("# FORMAT: dense\n")

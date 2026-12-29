@@ -8,6 +8,10 @@ import {
 // Values
 pub fn audit_cp(Tensor, CpTensor, Double, Bool) -> AuditCertificate
 
+pub fn audit_cp_masked(Tensor, Tensor, CpTensor, Double) -> AuditCertificate
+
+pub fn audit_non_negative_tucker(Tensor, TuckerTensor, Double) -> AuditCertificate
+
 pub fn audit_to_json(AuditCertificate) -> String
 
 pub fn audit_tt(Tensor, TtTensor, Double) -> AuditCertificate
@@ -16,9 +20,21 @@ pub fn audit_tucker(Tensor, TuckerTensor, Double) -> AuditCertificate
 
 pub fn compute_mode_spectra(Tensor) -> Result[Array[ModeSpectrum], TensorError]
 
+pub fn congruence_coefficient(Array[Tensor], Array[Tensor]) -> Result[(Double, Array[Int32]), TensorError]
+
 pub fn cp_compression_ratio(CpTensor) -> Double
 
+pub fn cp_inner(CpTensor, CpTensor) -> Result[Double, TensorError]
+
+pub fn cp_masked_to_json(TensorDocument, CpTensor, Tensor, Int32, AuditCertificate) -> String
+
+pub fn cp_mode_dot(CpTensor, Tensor, Int32) -> Result[CpTensor, TensorError]
+
+pub fn cp_norm(CpTensor) -> Result[Double, TensorError]
+
 pub fn cp_normalize(CpTensor) -> Result[CpTensor, TensorError]
+
+pub fn cp_sort_components(CpTensor) -> Result[CpTensor, TensorError]
 
 pub fn cp_to_json(TensorDocument, CpTensor, AuditCertificate, Bool) -> String
 
@@ -68,9 +84,17 @@ pub fn multi_mode_dot(Tensor, Array[Tensor], Array[Int32], Bool) -> Result[Tenso
 
 pub fn non_negative_parafac(Tensor, CpConfig) -> Result[CpTensor, TensorError]
 
+pub fn non_negative_tucker(Tensor, NonNegativeTuckerConfig) -> Result[TuckerTensor, TensorError]
+
+pub fn ntucker_to_json(TensorDocument, TuckerTensor, AuditCertificate) -> String
+
 pub fn orthogonality_defect(Tensor) -> Result[Double, TensorError]
 
+pub fn outer_product(Tensor, Tensor) -> Result[Tensor, TensorError]
+
 pub fn parafac_als(Tensor, CpConfig) -> Result[CpTensor, TensorError]
+
+pub fn parafac_als_masked(Tensor, Tensor, CpConfig) -> Result[CpTensor, TensorError]
 
 pub fn parse_tensor_auto(String) -> Result[TensorDocument, TensorError]
 
@@ -100,6 +124,8 @@ pub fn sym_eigen(Tensor) -> Result[SymEigenResult, TensorError]
 
 pub fn tensor_info_to_json(TensorDocument, Array[ModeSpectrum]) -> String
 
+pub fn tensordot(Tensor, Tensor, Array[Int32], Array[Int32]) -> Result[Tensor, TensorError]
+
 pub fn truncated_svd(Tensor, Int32) -> Result[SvdResult, TensorError]
 
 pub fn tt_add(TtTensor, TtTensor) -> Result[TtTensor, TensorError]
@@ -127,6 +153,12 @@ pub fn tucker_compression_ratio(TuckerTensor) -> Double
 pub fn tucker_energy_ranks(Tensor, Double) -> Result[Array[Int32], TensorError]
 
 pub fn tucker_hooi(Tensor, TuckerConfig) -> Result[TuckerTensor, TensorError]
+
+pub fn tucker_inner(TuckerTensor, TuckerTensor) -> Result[Double, TensorError]
+
+pub fn tucker_mode_dot(TuckerTensor, Tensor, Int32) -> Result[TuckerTensor, TensorError]
+
+pub fn tucker_norm(TuckerTensor) -> Result[Double, TensorError]
 
 pub fn tucker_to_json(TensorDocument, TuckerTensor, AuditCertificate, Bool) -> String
 
@@ -207,6 +239,18 @@ pub fn ModeSpectrum::mode(Self) -> Int32
 pub fn ModeSpectrum::mode_dim(Self) -> Int32
 pub fn ModeSpectrum::numerical_rank(Self) -> Int32
 pub fn ModeSpectrum::singular_values(Self) -> Array[Double]
+
+type NonNegativeTuckerConfig
+pub fn NonNegativeTuckerConfig::eps(Self) -> Double
+pub fn NonNegativeTuckerConfig::init(Self) -> CpInit
+pub fn NonNegativeTuckerConfig::n_iter_max(Self) -> Int32
+pub fn NonNegativeTuckerConfig::new(Array[Int32]) -> Self
+pub fn NonNegativeTuckerConfig::ranks(Self) -> Array[Int32]
+pub fn NonNegativeTuckerConfig::tol(Self) -> Double
+pub fn NonNegativeTuckerConfig::with_eps(Self, Double) -> Self
+pub fn NonNegativeTuckerConfig::with_init(Self, CpInit) -> Self
+pub fn NonNegativeTuckerConfig::with_max_iter(Self, Int32) -> Self
+pub fn NonNegativeTuckerConfig::with_tol(Self, Double) -> Self
 
 type QrResult
 pub fn QrResult::q(Self) -> Tensor

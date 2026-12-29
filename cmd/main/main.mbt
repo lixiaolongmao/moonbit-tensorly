@@ -4,7 +4,7 @@ fn main {
     Err(e) => println("ERROR: " + e.message())
     Ok(doc) => {
       let x = doc.tensor()
-      println("=== moonbit-tensorly Demo (lixiaolongmao/tensorly@0.1.0) ===")
+      println("=== moonbit-tensorly Demo (lixiaolongmao/tensorly@0.2.0) ===")
       println(
         "Document: " +
         doc.name() +
@@ -60,6 +60,30 @@ fn main {
             @lib.format_sci(cert.max_orthogonality_defect(), 3) +
             " energy_def=" +
             @lib.format_sci(cert.energy_defect(), 3) +
+            " certified=" +
+            cert.certified().to_string(),
+          )
+        }
+      }
+      match
+        @lib.non_negative_tucker(
+          x,
+          @lib.NonNegativeTuckerConfig::new([3, 3, 3])
+          .with_max_iter(300)
+          .with_tol(1.0e-8),
+        ) {
+        Err(e) => println("NTucker ERROR: " + e.message())
+        Ok(ntuck) => {
+          let cert = @lib.audit_non_negative_tucker(x, ntuck, 1.0e-3)
+          let tn = match @lib.tucker_norm(ntuck) {
+            Ok(v) => v
+            Err(_) => -1.0
+          }
+          println(
+            "Non-Negative Tucker [3,3,3]: err=" +
+            @lib.format_sci(cert.reconstructed_rel_error(), 4) +
+            " tucker_norm=" +
+            @lib.format_fixed(tn, 6) +
             " certified=" +
             cert.certified().to_string(),
           )

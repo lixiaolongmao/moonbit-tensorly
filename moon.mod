@@ -1,6 +1,6 @@
 name = "lixiaolongmao/tensorly"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -21,4 +21,4 @@ keywords = [
 
 preferred_target = "wasm-gc"
 
-description = "Clean-room pure MoonBit multi-way tensor decomposition library (CP/PARAFAC, Non-Negative CP, Tucker HOSVD/HOOI, Tensor-Train TT-SVD & TT-Rounding) with fail-closed I/O, audit certificates, and offline SVG/HTML reporting."
+description = "Clean-room pure MoonBit multi-way tensor decomposition & multilinear algebra library (CP/PARAFAC, Masked Tensor Completion, Non-Negative CP & Tucker, HOSVD/HOOI, Tensor-Train, tensordot, congruence metrics) with fail-closed I/O and audit certificates."

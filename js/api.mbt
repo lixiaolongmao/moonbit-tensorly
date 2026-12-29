@@ -42,7 +42,7 @@ fn parse_ranks_csv(csv : String) -> Result[Array[Int32], @lib.TensorError] {
     if is_sep {
       let tok = buf.to_string()
       if tok.length() > 0 {
-        let mut acc = 0
+        let mut acc : Int64 = 0L
         for ch in tok {
           let cp = ch.to_int()
           if cp < 48 || cp > 57 {
@@ -50,12 +50,17 @@ fn parse_ranks_csv(csv : String) -> Result[Array[Int32], @lib.TensorError] {
               @lib.InvalidRank("Invalid integer in ranks list: '" + tok + "'"),
             )
           }
-          acc = acc * 10 + (cp - 48)
+          acc = acc * 10L + (cp - 48).to_int64()
+          if acc > 2147483647L {
+            return Err(
+              @lib.InvalidRank("Rank integer overflow in list: '" + tok + "'"),
+            )
+          }
         }
-        if acc <= 0 {
+        if acc <= 0L {
           return Err(@lib.InvalidRank("Rank entries must be positive"))
         }
-        out.push(acc)
+        out.push(acc.to_int())
         buf.reset()
       }
     } else {
@@ -219,6 +224,107 @@ pub fn cli_tucker(
 }
 
 ///|
+/// CLI `ntucker`: computes Non-Negative Tucker decomposition and attaches an independent audit certificate.
+#export_name("cli_ntucker")
+pub fn cli_ntucker(
+  raw : Bytes,
+  ranks_csv : String,
+  use_svd_init : Bool,
+  seed : Int32,
+  max_iter : Int32,
+  tol : Double,
+) -> String {
+  match @lib.parse_tensor_bytes(raw) {
+    Err(e) => wrap_input_err(e)
+    Ok(doc) =>
+      match parse_ranks_csv(ranks_csv) {
+        Err(e) => wrap_input_err(e)
+        Ok(parsed_ranks) => {
+          let ranks = if parsed_ranks.length() == 0 {
+            default_tucker_ranks(doc.tensor().shape(), 3)
+          } else {
+            parsed_ranks
+          }
+          let init_mode = if use_svd_init {
+            @lib.SvdInit
+          } else {
+            @lib.DeterministicInit(seed)
+          }
+          let cfg = @lib.NonNegativeTuckerConfig::new(ranks)
+            .with_init(init_mode)
+            .with_max_iter(max_iter)
+            .with_tol(tol)
+          match @lib.non_negative_tucker(doc.tensor(), cfg) {
+            Err(e) => wrap_input_err(e)
+            Ok(ntuck) => {
+              let cert = @lib.audit_non_negative_tucker(
+                doc.tensor(),
+                ntuck,
+                1.0,
+              )
+              wrap_ok(@lib.ntucker_to_json(doc, ntuck, cert))
+            }
+          }
+        }
+      }
+  }
+}
+
+///|
+/// CLI `complete`: performs Masked CP-ALS Tensor Completion given a tensor and binary observation mask.
+#export_name("cli_complete")
+pub fn cli_complete(
+  raw_tensor : Bytes,
+  raw_mask : Bytes,
+  rank : Int32,
+  use_svd_init : Bool,
+  seed : Int32,
+  max_iter : Int32,
+  tol : Double,
+) -> String {
+  match @lib.parse_tensor_bytes(raw_tensor) {
+    Err(e) => wrap_input_err(e)
+    Ok(doc) =>
+      match @lib.parse_tensor_bytes(raw_mask) {
+        Err(e) => wrap_input_err(e)
+        Ok(mask_doc) => {
+          let x = doc.tensor()
+          let mask = mask_doc.tensor()
+          let init_mode = if use_svd_init {
+            @lib.SvdInit
+          } else {
+            @lib.DeterministicInit(seed)
+          }
+          let cfg = @lib.CpConfig::new(rank)
+            .with_init(init_mode)
+            .with_max_iter(max_iter)
+            .with_tol(tol)
+          match @lib.parafac_als_masked(x, mask, cfg) {
+            Err(e) => wrap_input_err(e)
+            Ok(cp) =>
+              match @lib.cp_to_tensor(cp) {
+                Err(e) => wrap_input_err(e)
+                Ok(completed) => {
+                  let mask_arr = mask.to_array()
+                  let mut obs_count = 0
+                  for i = 0; i < mask_arr.length(); i = i + 1 {
+                    if mask_arr[i] == 1.0 {
+                      obs_count = obs_count + 1
+                    }
+                  }
+                  let cert = @lib.audit_cp_masked(x, mask, cp, 1.0)
+                  wrap_ok(
+                    @lib.cp_masked_to_json(doc, cp, completed, obs_count, cert),
+                  )
+                }
+              }
+          }
+        }
+      }
+  }
+}
+
+///|
 /// CLI `tt`: computes Tensor-Train TT-SVD decomposition and attaches an independent audit certificate.
 #export_name("cli_tt")
 pub fn cli_tt(raw : Bytes, ranks_csv : String, tol : Double) -> String {
@@ -361,6 +467,31 @@ pub fn cli_audit(
                 }
               }
             }
+            "ntucker" => {
+              let t_ranks = if parsed_ranks.length() == 0 {
+                default_tucker_ranks(x.shape(), rank)
+              } else {
+                parsed_ranks
+              }
+              match
+                @lib.non_negative_tucker(
+                  x,
+                  @lib.NonNegativeTuckerConfig::new(t_ranks)
+                  .with_max_iter(300)
+                  .with_tol(1.0e-8),
+                ) {
+                Err(e) => wrap_input_err(e)
+                Ok(ntuck) => {
+                  let cert = @lib.audit_non_negative_tucker(x, ntuck, max_error)
+                  let body = @lib.audit_to_json(cert) + "\n"
+                  if cert.certified() {
+                    wrap_ok(body)
+                  } else {
+                    wrap_gate_fail(body)
+                  }
+                }
+              }
+            }
             "tt" => {
               let tt_r = if parsed_ranks.length() == 0 {
                 default_tt_ranks(x.shape(), rank)
@@ -441,7 +572,7 @@ pub fn cli_audit(
                 @lib.InvalidParameter(
                   "Unsupported audit method '" +
                   other +
-                  "' (expected cp, ncp, tucker, tt, or all)",
+                  "' (expected cp, ncp, tucker, ntucker, tt, or all)",
                 ),
               )
           }

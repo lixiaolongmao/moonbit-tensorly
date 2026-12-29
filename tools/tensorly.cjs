@@ -6,7 +6,7 @@ const path = require("path");
 const crypto = require("crypto");
 
 const SCHEMA = "lixiaolongmao.tensorly.v1";
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const MAX_INPUT_BYTES = 16 * 1024 * 1024; // 16 MiB fail-closed cap
 
 function errorJson(code, message) {
@@ -195,9 +195,11 @@ function printHelp() {
     "  cp           CP / PARAFAC ALS decomposition (--rank <r> --init svd|det --seed <s> --max-iter <n> --tol <e>)",
     "  ncp          Non-Negative CP (HALS) decomposition (--rank <r> --init svd|det --seed <s> --max-iter <n> --tol <e>)",
     "  tucker       Tucker HOSVD / HOOI decomposition (--ranks <r0,r1,...> [--hosvd|--hooi] --max-iter <n> --tol <e>)",
+    "  ntucker      Non-Negative Tucker decomposition (--ranks <r0,r1,...> --init svd|det --seed <s> --max-iter <n> --tol <e>)",
+    "  complete     Masked CP-ALS tensor completion (<file> --mask <mask_file> --rank <r> --init svd|det --max-iter <n> --tol <e>)",
     "  tt           Tensor-Train TT-SVD decomposition ([--ranks <1,r1,...,1>] [--tol <e>])",
     "  tt-round     Tensor-Train Oseledets TT-Rounding ([--ranks <1,r1,...,1>] [--tol <e>])",
-    "  audit        Fail-closed independent audit gate (--method cp|ncp|tucker|tt|all --rank <r> --ranks <...> --max-error <e>)",
+    "  audit        Fail-closed independent audit gate (--method cp|ncp|tucker|ntucker|tt|all --rank <r> --ranks <...> --max-error <e>)",
     "  diff         Compare two tensors in canonical physical C-order space (<fileA> <fileB> [--tol <e>])",
     "  render-svg   Render offline 3-panel SVG diagnostics ([--rank <r>] [--out <path>] [--exclusive])",
     "  render-html  Render offline HTML5 audit dashboard ([--rank <r>] [--out <path>] [--exclusive])",
@@ -257,6 +259,8 @@ function main() {
     "cp",
     "ncp",
     "tucker",
+    "ntucker",
+    "complete",
     "tt",
     "tt-round",
     "audit",
@@ -282,6 +286,7 @@ function main() {
   let useHooi = true;
   let method = "all";
   let maxError = 1e-4;
+  let maskPath = null;
 
   for (let i = 1; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -326,6 +331,9 @@ function main() {
     } else if (arg === "--max-error") {
       if (i + 1 >= argv.length) failInput("INVALID_ARGUMENT", "Missing value for --max-error");
       maxError = parseFloatOpt("max-error", argv[++i]);
+    } else if (arg === "--mask") {
+      if (i + 1 >= argv.length) failInput("INVALID_ARGUMENT", "Missing value for --mask");
+      maskPath = argv[++i];
     } else if (arg === "--help" || arg === "-h") {
       printHelp();
       process.exit(0);
@@ -352,6 +360,26 @@ function main() {
     return;
   }
 
+  if (cmd === "complete") {
+    if (maskPath === null) {
+      failInput("INVALID_ARGUMENT", "Command 'complete' requires --mask <mask_file>");
+    }
+    if (useStdin && positional.length > 0) {
+      failInput("INVALID_ARGUMENT", "Specify either an input file path OR --stdin, not both");
+    }
+    if (!useStdin && positional.length !== 1) {
+      failInput("INVALID_ARGUMENT", "Command 'complete' requires one input file path or --stdin");
+    }
+    const rawTensor = useStdin ? readStdinCapped() : readFileCapped(positional[0]);
+    const rawMask = readFileCapped(maskPath);
+    dispatchEnvelope(
+      bridge.cli_complete(rawTensor, rawMask, rank, initMode === "svd", seed, maxIter, tol),
+      outPath,
+      exclusive
+    );
+    return;
+  }
+
   if (useStdin && positional.length > 0) {
     failInput("INVALID_ARGUMENT", "Specify either an input file path OR --stdin, not both");
   }
@@ -373,6 +401,8 @@ function main() {
     env = bridge.cli_ncp(rawBytes, rank, useSvdInit, seed, maxIter, tol);
   } else if (cmd === "tucker") {
     env = bridge.cli_tucker(rawBytes, ranksCsv, useHooi, maxIter, tol);
+  } else if (cmd === "ntucker") {
+    env = bridge.cli_ntucker(rawBytes, ranksCsv, useSvdInit, seed, maxIter, tol);
   } else if (cmd === "tt") {
     env = bridge.cli_tt(rawBytes, ranksCsv, tol);
   } else if (cmd === "tt-round") {

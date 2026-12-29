@@ -107,7 +107,56 @@ fn main {
           }
         }
       }
-      // 6. UTF-16 LE BOM roundtrip invariance
+      // 6. Positive audit: Non-Negative Tucker + negative core tamper control
+      total = total + 1
+      match
+        @lib.non_negative_tucker(
+          x,
+          @lib.NonNegativeTuckerConfig::new([3, 3, 3])
+          .with_max_iter(300)
+          .with_tol(1.0e-8),
+        ) {
+        Err(e) => println("[FAIL] non_negative_tucker: " + e.message())
+        Ok(ntuck) => {
+          let cert = @lib.audit_non_negative_tucker(x, ntuck, 1.0e-2)
+          if cert.certified() {
+            passed = passed + 1
+            println(
+              "[PASS] audit_non_negative_tucker: err=" +
+              @lib.format_sci(cert.reconstructed_rel_error(), 3),
+            )
+          } else {
+            println("[FAIL] audit_non_negative_tucker did not certify")
+          }
+          total = total + 1
+          match ntuck.core().with_value([0, 0, 0], -0.001) {
+            Err(e) => println("[FAIL] tamper_ntucker_setup: " + e.message())
+            Ok(bad_core) =>
+              match
+                @lib.TuckerTensor::from_parts(
+                  bad_core,
+                  ntuck.factors(),
+                  ntuck.final_error(),
+                ) {
+                Err(e) => println("[FAIL] tamper_ntucker_build: " + e.message())
+                Ok(bad_nt) => {
+                  let bad_cert = @lib.audit_non_negative_tucker(x, bad_nt, 0.5)
+                  if !bad_cert.certified() {
+                    passed = passed + 1
+                    println(
+                      "[PASS] negative_control_ntucker_negative_core_rejected",
+                    )
+                  } else {
+                    println(
+                      "[FAIL] negative_control_ntucker_negative_core NOT rejected",
+                    )
+                  }
+                }
+              }
+          }
+        }
+      }
+      // 7. UTF-16 LE BOM roundtrip invariance
       total = total + 1
       let txt = @lib.serialize_tensor_text(doc)
       let utf16_bytes = @lib.encode_utf16_bom_bytes(txt, true)

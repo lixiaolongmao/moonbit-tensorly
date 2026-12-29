@@ -468,6 +468,111 @@ pub fn tucker_to_json(
 }
 
 ///|
+/// Serializes a Non-Negative Tucker decomposition result and its audit certificate to JSON.
+pub fn ntucker_to_json(
+  doc : TensorDocument,
+  tucker : TuckerTensor,
+  cert : AuditCertificate,
+) -> String {
+  let tnorm = match tucker_norm(tucker) {
+    Ok(v) => v
+    Err(_) => 0.0
+  }
+  let buf = StringBuilder()
+  buf.write_string("{\n")
+  buf.write_string("  \"schema\": \"" + json_schema_version + "\",\n")
+  buf.write_string("  \"ok\": true,\n")
+  buf.write_string("  \"command\": \"ntucker\",\n")
+  buf.write_string("  \"algorithm\": \"non_negative_hals_fista\",\n")
+  buf.write_string("  \"name\": \"" + json_escape(doc.name) + "\",\n")
+  buf.write_string("  \"shape\": ")
+  write_int_array_json(buf, tucker.original_shape)
+  buf.write_string(",\n")
+  buf.write_string("  \"ranks\": ")
+  write_int_array_json(buf, tucker.ranks)
+  buf.write_string(",\n")
+  buf.write_string("  \"iterations\": " + tucker.iterations.to_string() + ",\n")
+  buf.write_string(
+    "  \"converged\": " +
+    (if tucker.converged { "true" } else { "false" }) +
+    ",\n",
+  )
+  buf.write_string(
+    "  \"final_error\": " + format_json_number(tucker.final_error) + ",\n",
+  )
+  buf.write_string("  \"tucker_norm\": " + format_json_number(tnorm) + ",\n")
+  buf.write_string(
+    "  \"param_count\": " + tucker.param_count().to_string() + ",\n",
+  )
+  buf.write_string(
+    "  \"compression_ratio\": " +
+    format_json_number(tucker_compression_ratio(tucker)) +
+    ",\n",
+  )
+  buf.write_string("  \"core_data\": ")
+  write_double_array_json(buf, tucker.core.data)
+  buf.write_string(",\n")
+  buf.write_string("  \"factors\": [\n")
+  for m = 0; m < tucker.factors.length(); m = m + 1 {
+    buf.write_string("    ")
+    write_matrix_json(buf, tucker.factors[m])
+    if m + 1 < tucker.factors.length() {
+      buf.write_char(',')
+    }
+    buf.write_char('\n')
+  }
+  buf.write_string("  ],\n")
+  buf.write_string("  \"audit\": " + audit_to_json(cert) + "\n")
+  buf.write_string("}\n")
+  buf.to_string()
+}
+
+///|
+/// Serializes a Masked CP-ALS Tensor Completion (`complete`) result and its audit certificate to JSON.
+pub fn cp_masked_to_json(
+  doc : TensorDocument,
+  cp : CpTensor,
+  completed : Tensor,
+  observed_count : Int32,
+  cert : AuditCertificate,
+) -> String {
+  let cnorm = match cp_norm(cp) {
+    Ok(v) => v
+    Err(_) => 0.0
+  }
+  let buf = StringBuilder()
+  buf.write_string("{\n")
+  buf.write_string("  \"schema\": \"" + json_schema_version + "\",\n")
+  buf.write_string("  \"ok\": true,\n")
+  buf.write_string("  \"command\": \"complete\",\n")
+  buf.write_string("  \"name\": \"" + json_escape(doc.name) + "\",\n")
+  buf.write_string("  \"shape\": ")
+  write_int_array_json(buf, cp.shape)
+  buf.write_string(",\n")
+  buf.write_string("  \"rank\": " + cp.rank.to_string() + ",\n")
+  buf.write_string(
+    "  \"observed_count\": " + observed_count.to_string() + ",\n",
+  )
+  buf.write_string(
+    "  \"total_count\": " + completed.data.length().to_string() + ",\n",
+  )
+  buf.write_string("  \"iterations\": " + cp.iterations.to_string() + ",\n")
+  buf.write_string(
+    "  \"converged\": " + (if cp.converged { "true" } else { "false" }) + ",\n",
+  )
+  buf.write_string(
+    "  \"observed_rel_error\": " + format_json_number(cp.final_error) + ",\n",
+  )
+  buf.write_string("  \"cp_norm\": " + format_json_number(cnorm) + ",\n")
+  buf.write_string("  \"completed_data\": ")
+  write_double_array_json(buf, completed.data)
+  buf.write_string(",\n")
+  buf.write_string("  \"audit\": " + audit_to_json(cert) + "\n")
+  buf.write_string("}\n")
+  buf.to_string()
+}
+
+///|
 /// Serializes a Tensor-Train (`tt` or `tt-round`) decomposition result and its audit certificate to JSON.
 pub fn tt_to_json(
   doc : TensorDocument,
@@ -752,7 +857,7 @@ pub fn render_audit_html(
   }
   buf.write_string("</tbody></table>\n")
   buf.write_string(
-    "<footer>Generated offline by lixiaolongmao/tensorly@0.1.0 (schema: " +
+    "<footer>Generated offline by lixiaolongmao/tensorly@0.2.0 (schema: " +
     json_schema_version +
     ", zero external assets).</footer>\n",
   )

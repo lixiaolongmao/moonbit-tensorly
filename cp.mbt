@@ -959,3 +959,254 @@ pub fn non_negative_parafac(
     }
   }
 }
+
+///|
+/// Validates a binary observation mask (`0.0` = missing, `1.0` = observed) matching `shape`,
+/// returning `(observed_count, observed_frobenius_norm)`. Fails closed on non-binary values
+/// or all-missing masks.
+fn validate_binary_mask(
+  tensor : Tensor,
+  mask : Tensor,
+) -> Result[(Int32, Double), TensorError] {
+  if !shapes_equal(tensor.shape, mask.shape) {
+    return Err(
+      ShapeMismatch(
+        "Mask shape " +
+        format_shape(mask.shape) +
+        " does not match tensor shape " +
+        format_shape(tensor.shape),
+      ),
+    )
+  }
+  let mut obs_count = 0
+  let mut obs_sq = 0.0
+  for i = 0; i < mask.data.length(); i = i + 1 {
+    let mv = mask.data[i]
+    if mv == 1.0 {
+      obs_count = obs_count + 1
+      let xv = tensor.data[i]
+      obs_sq = obs_sq + xv * xv
+    } else if mv != 0.0 {
+      return Err(
+        InvalidParameter(
+          "Mask entries must be strictly binary (0.0 or 1.0), got " +
+          mv.to_string() +
+          " at flat index " +
+          i.to_string(),
+        ),
+      )
+    }
+  }
+  if obs_count == 0 {
+    return Err(
+      InvalidParameter("Mask must contain at least one observed entry (1.0)"),
+    )
+  }
+  Ok((obs_count, obs_sq.sqrt()))
+}
+
+///|
+/// Computes masked relative Frobenius error `||M * (X - X_hat)||_F / ||M * X||_F`.
+fn masked_relative_error(
+  original : Tensor,
+  recon : Tensor,
+  mask : Tensor,
+  obs_norm : Double,
+) -> Double {
+  let mut diff_sq = 0.0
+  for i = 0; i < mask.data.length(); i = i + 1 {
+    if mask.data[i] == 1.0 {
+      let d = original.data[i] - recon.data[i]
+      diff_sq = diff_sq + d * d
+    }
+  }
+  let diff_norm = diff_sq.sqrt()
+  if obs_norm == 0.0 {
+    diff_norm
+  } else {
+    diff_norm / obs_norm
+  }
+}
+
+///|
+/// Computes Missing-Data / Masked CP-ALS Tensor Completion (`tensorly.decomposition.parafac(..., mask=mask)`).
+/// `mask` must match `tensor.shape()` with strictly binary entries (`1.0` observed, `0.0` missing).
+/// Uses EM-ALS imputation (initializing missing entries with the observed mean and iteratively
+/// updating missing entries from the low-rank Kruskal reconstruction).
+/// Records exact observed-mask relative error `||M * (X - X_hat)||_F / ||M * X||_F` in `final_error()`.
+pub fn parafac_als_masked(
+  tensor : Tensor,
+  mask : Tensor,
+  config : CpConfig,
+) -> Result[CpTensor, TensorError] {
+  if validate_cp_config(config) is Err(e) {
+    return Err(e)
+  }
+  match validate_binary_mask(tensor, mask) {
+    Err(e) => Err(e)
+    Ok((obs_count, obs_norm)) => {
+      let ndim = tensor.shape.length()
+      let rank = config.rank
+      if obs_norm == 0.0 {
+        let zero_factors : Array[Tensor] = []
+        for m = 0; m < ndim; m = m + 1 {
+          let rows = tensor.shape[m]
+          zero_factors.push({
+            shape: [rows, rank],
+            strides: [rank, 1],
+            data: Array::make(rows * rank, 0.0),
+          })
+        }
+        return Ok({
+          weights: Array::make(rank, 0.0),
+          factors: zero_factors,
+          shape: copy_int_array(tensor.shape),
+          rank,
+          iterations: 0,
+          converged: true,
+          rec_errors: [0.0],
+          final_error: 0.0,
+        })
+      }
+      // Compute observed mean to initialize unobserved entries without zero-bias
+      let mut obs_sum = 0.0
+      for i = 0; i < tensor.data.length(); i = i + 1 {
+        if mask.data[i] == 1.0 {
+          obs_sum = obs_sum + tensor.data[i]
+        }
+      }
+      let obs_mean = obs_sum / obs_count.to_double()
+      let filled_data : Array[Double] = Array::make(tensor.data.length(), 0.0)
+      for i = 0; i < tensor.data.length(); i = i + 1 {
+        filled_data[i] = if mask.data[i] == 1.0 {
+          tensor.data[i]
+        } else {
+          obs_mean
+        }
+      }
+      let mut work_tensor : Tensor = {
+        shape: copy_int_array(tensor.shape),
+        strides: copy_int_array(tensor.strides),
+        data: filled_data,
+      }
+      match init_cp_factors(work_tensor, config, false) {
+        Err(e) => Err(e)
+        Ok(factors) => {
+          let ones_w : Array[Double] = Array::make(rank, 1.0)
+          let rec_errors : Array[Double] = []
+          let mut converged = false
+          let mut iters = 0
+          let mut prev_err = 1.0e300
+          for iter = 0; iter < config.n_iter_max; iter = iter + 1 {
+            iters = iter + 1
+            for m = 0; m < ndim; m = m + 1 {
+              match cp_hadamard_gram(factors, m, rank) {
+                Err(e) => return Err(e)
+                Ok(gram) =>
+                  match mttkrp(work_tensor, factors, m) {
+                    Err(e) => return Err(e)
+                    Ok(mtt) =>
+                      match mtt.transpose_2d() {
+                        Err(e) => return Err(e)
+                        Ok(rhs) =>
+                          match
+                            solve_regularized_or_pinv(gram, rhs, config.ridge) {
+                            Err(e) => return Err(e)
+                            Ok(sol_t) =>
+                              match sol_t.transpose_2d() {
+                                Err(e) => return Err(e)
+                                Ok(new_f) => factors[m] = new_f
+                              }
+                          }
+                      }
+                  }
+              }
+            }
+            rebalance_factors(factors, rank)
+            let cur_cp : CpTensor = {
+              weights: ones_w,
+              factors,
+              shape: copy_int_array(tensor.shape),
+              rank,
+              iterations: iters,
+              converged: false,
+              rec_errors,
+              final_error: 0.0,
+            }
+            match cp_to_tensor(cur_cp) {
+              Err(e) => return Err(e)
+              Ok(recon) => {
+                // EM imputation: retain observed entries, impute missing entries from recon
+                let next_data : Array[Double] = Array::make(
+                  tensor.data.length(),
+                  0.0,
+                )
+                for i = 0; i < tensor.data.length(); i = i + 1 {
+                  next_data[i] = if mask.data[i] == 1.0 {
+                    tensor.data[i]
+                  } else {
+                    recon.data[i]
+                  }
+                }
+                work_tensor = {
+                  shape: work_tensor.shape,
+                  strides: work_tensor.strides,
+                  data: next_data,
+                }
+                let err = masked_relative_error(tensor, recon, mask, obs_norm)
+                rec_errors.push(err)
+                if err <= config.tol {
+                  converged = true
+                  prev_err = err
+                  break
+                }
+                if iter > 0 {
+                  let delta = (prev_err - err).abs()
+                  let ref_s = if prev_err > 1.0e-12 {
+                    prev_err
+                  } else {
+                    1.0e-12
+                  }
+                  if delta / ref_s <= config.tol && delta <= config.tol {
+                    converged = true
+                    prev_err = err
+                    break
+                  }
+                }
+                prev_err = err
+              }
+            }
+          }
+          let raw_cp : CpTensor = {
+            weights: ones_w,
+            factors,
+            shape: copy_int_array(tensor.shape),
+            rank,
+            iterations: iters,
+            converged,
+            rec_errors,
+            final_error: prev_err,
+          }
+          let final_cp_res = if config.normalize_factors {
+            cp_normalize(raw_cp)
+          } else {
+            Ok(raw_cp)
+          }
+          match final_cp_res {
+            Err(e) => Err(e)
+            Ok(cp_norm) =>
+              match cp_to_tensor(cp_norm) {
+                Err(e) => Err(e)
+                Ok(recon) => {
+                  let exact_obs_err = masked_relative_error(
+                    tensor, recon, mask, obs_norm,
+                  )
+                  Ok({ ..cp_norm, final_error: exact_obs_err, })
+                }
+              }
+          }
+        }
+      }
+    }
+  }
+}

@@ -366,6 +366,21 @@ pub fn audit_cp(
               "non_degenerate_reconstruction", norm_ok, recon_norm, 0.0, "Reconstructed Frobenius norm must be finite and non-degenerate",
             ),
           )
+          let cp_scale = if recon_norm > 1.0e-15 { recon_norm } else { 1.0 }
+          let cp_norm_def = match cp_norm(cp) {
+            Err(_) => 1.0
+            Ok(cn) => (cn - recon_norm).abs() / cp_scale
+          }
+          let cp_norm_tol = 1.0e-9
+          checks.push(
+            make_check(
+              "cp_norm_parity",
+              cp_norm_def <= cp_norm_tol,
+              cp_norm_def,
+              cp_norm_tol,
+              "|cp_norm(cp) - ||X_hat||_F| / ||X_hat||_F",
+            ),
+          )
           {
             method_name,
             certified: all_checks_passed(checks),
@@ -374,7 +389,7 @@ pub fn audit_cp(
             claimed_rel_error: claimed,
             error_discrepancy: disc,
             max_orthogonality_defect: 0.0,
-            energy_defect: 0.0,
+            energy_defect: cp_norm_def,
             compression_ratio: comp_ratio,
             original_norm: orig_norm,
             reconstructed_norm: recon_norm,
@@ -745,6 +760,342 @@ pub fn audit_tt(
             error_discrepancy: disc,
             max_orthogonality_defect: 0.0,
             energy_defect: max_edef,
+            compression_ratio: comp_ratio,
+            original_norm: orig_norm,
+            reconstructed_norm: recon_norm,
+          }
+        }
+      }
+    }
+  }
+}
+
+///|
+/// Independently audits a Non-Negative Tucker (`non_negative_tucker`) decomposition against `original`.
+/// Independently verifies: shape match, core non-negativity (`>= -1e-12`), factor non-negativity
+/// across all modes (`>= -1e-12`), dense reconstruction error `<= max_rel_error`, claim consistency
+/// `|actual - claimed| <= 1e-9`, and compressed-space `tucker_norm` vs dense norm parity.
+pub fn audit_non_negative_tucker(
+  original : Tensor,
+  tucker : TuckerTensor,
+  max_rel_error : Double,
+) -> AuditCertificate {
+  let method_name = "non_negative_tucker"
+  let checks : Array[AuditCheck] = []
+  let orig_norm = original.frobenius_norm()
+  let comp_ratio = tucker_compression_ratio(tucker)
+  let claimed = tucker.final_error
+  let shape_ok = shapes_equal(original.shape, tucker.original_shape)
+  checks.push(
+    make_check(
+      "shape_match",
+      shape_ok,
+      if shape_ok {
+        0.0
+      } else {
+        1.0
+      },
+      0.0,
+      "Original " +
+      format_shape(original.shape) +
+      " vs Non-Negative Tucker " +
+      format_shape(tucker.original_shape),
+    ),
+  )
+  let valid_max_err = is_finite(max_rel_error) && max_rel_error >= 0.0
+  checks.push(
+    make_check(
+      "threshold_valid",
+      valid_max_err,
+      if valid_max_err {
+        max_rel_error
+      } else {
+        -1.0
+      },
+      0.0,
+      "max_rel_error must be finite and >= 0",
+    ),
+  )
+  let min_core = tucker.core.min_value()
+  let core_nn_ok = min_core >= -1.0e-12
+  checks.push(
+    make_check(
+      "core_non_negativity", core_nn_ok, min_core, -1.0e-12, "Minimum core entry must be >= -1e-12",
+    ),
+  )
+  let mut min_factor = 0.0
+  for m = 0; m < tucker.factors.length(); m = m + 1 {
+    let fm = tucker.factors[m].min_value()
+    if fm < min_factor {
+      min_factor = fm
+    }
+  }
+  let factor_nn_ok = min_factor >= -1.0e-12
+  checks.push(
+    make_check(
+      "factor_non_negativity", factor_nn_ok, min_factor, -1.0e-12, "Minimum factor entry across all modes must be >= -1e-12",
+    ),
+  )
+  match tucker_to_tensor(tucker) {
+    Err(e) => {
+      checks.push(
+        make_check(
+          "reconstruction",
+          false,
+          1.0,
+          0.0,
+          "tucker_to_tensor failed: " + e.message(),
+        ),
+      )
+      {
+        method_name,
+        certified: false,
+        checks,
+        reconstructed_rel_error: 1.0,
+        claimed_rel_error: claimed,
+        error_discrepancy: 1.0,
+        max_orthogonality_defect: 0.0,
+        energy_defect: 1.0,
+        compression_ratio: comp_ratio,
+        original_norm: orig_norm,
+        reconstructed_norm: 0.0,
+      }
+    }
+    Ok(recon) => {
+      let recon_norm = recon.frobenius_norm()
+      match original.relative_error(recon) {
+        Err(e) => {
+          checks.push(
+            make_check("relative_error", false, 1.0, max_rel_error, e.message()),
+          )
+          {
+            method_name,
+            certified: false,
+            checks,
+            reconstructed_rel_error: 1.0,
+            claimed_rel_error: claimed,
+            error_discrepancy: 1.0,
+            max_orthogonality_defect: 0.0,
+            energy_defect: 1.0,
+            compression_ratio: comp_ratio,
+            original_norm: orig_norm,
+            reconstructed_norm: recon_norm,
+          }
+        }
+        Ok(actual_err) => {
+          let err_ok = valid_max_err && actual_err <= max_rel_error
+          checks.push(
+            make_check(
+              "reconstruction_error", err_ok, actual_err, max_rel_error, "Independent ||X - X_hat||_F / ||X||_F",
+            ),
+          )
+          let disc = (actual_err - claimed).abs()
+          let claim_tol = 1.0e-9
+          let claim_ok = is_finite(claimed) && disc <= claim_tol
+          checks.push(
+            make_check(
+              "error_claim_consistency", claim_ok, disc, claim_tol, "Discrepancy between independent residual and claimed final_error",
+            ),
+          )
+          let norm_scale = if recon_norm > 1.0e-15 { recon_norm } else { 1.0 }
+          let tnorm_def = match tucker_norm(tucker) {
+            Err(_) => 1.0
+            Ok(tn) => (tn - recon_norm).abs() / norm_scale
+          }
+          let norm_tol = 1.0e-9
+          checks.push(
+            make_check(
+              "tucker_norm_parity",
+              tnorm_def <= norm_tol,
+              tnorm_def,
+              norm_tol,
+              "|tucker_norm(tucker) - ||X_hat||_F| / ||X_hat||_F",
+            ),
+          )
+          {
+            method_name,
+            certified: all_checks_passed(checks),
+            checks,
+            reconstructed_rel_error: actual_err,
+            claimed_rel_error: claimed,
+            error_discrepancy: disc,
+            max_orthogonality_defect: 0.0,
+            energy_defect: tnorm_def,
+            compression_ratio: comp_ratio,
+            original_norm: orig_norm,
+            reconstructed_norm: recon_norm,
+          }
+        }
+      }
+    }
+  }
+}
+
+///|
+/// Independently audits a Masked CP-ALS Tensor Completion (`parafac_als_masked`) against
+/// `original` and binary observation `mask`. Verifies shape match, binary mask integrity,
+/// observed-entry relative error `<= max_obs_rel_error`, claim consistency `<= 1e-9`,
+/// and compressed-space `cp_norm` vs dense norm parity.
+pub fn audit_cp_masked(
+  original : Tensor,
+  mask : Tensor,
+  cp : CpTensor,
+  max_obs_rel_error : Double,
+) -> AuditCertificate {
+  let method_name = "cp_als_masked"
+  let checks : Array[AuditCheck] = []
+  let orig_norm = original.frobenius_norm()
+  let comp_ratio = cp_compression_ratio(cp)
+  let claimed = cp.final_error
+  let shape_ok = shapes_equal(original.shape, cp.shape)
+  checks.push(
+    make_check(
+      "shape_match",
+      shape_ok,
+      if shape_ok {
+        0.0
+      } else {
+        1.0
+      },
+      0.0,
+      "Original " +
+      format_shape(original.shape) +
+      " vs CP " +
+      format_shape(cp.shape),
+    ),
+  )
+  let valid_max_err = is_finite(max_obs_rel_error) && max_obs_rel_error >= 0.0
+  checks.push(
+    make_check(
+      "threshold_valid",
+      valid_max_err,
+      if valid_max_err {
+        max_obs_rel_error
+      } else {
+        -1.0
+      },
+      0.0,
+      "max_obs_rel_error must be finite and >= 0",
+    ),
+  )
+  match validate_binary_mask(original, mask) {
+    Err(e) => {
+      checks.push(make_check("mask_valid", false, 1.0, 0.0, e.message()))
+      {
+        method_name,
+        certified: false,
+        checks,
+        reconstructed_rel_error: 1.0,
+        claimed_rel_error: claimed,
+        error_discrepancy: 1.0,
+        max_orthogonality_defect: 0.0,
+        energy_defect: 1.0,
+        compression_ratio: comp_ratio,
+        original_norm: orig_norm,
+        reconstructed_norm: 0.0,
+      }
+    }
+    Ok((obs_count, obs_norm)) => {
+      checks.push(
+        make_check(
+          "mask_valid",
+          true,
+          obs_count.to_double(),
+          1.0,
+          "Binary observation mask validated (" +
+          obs_count.to_string() +
+          " observed entries)",
+        ),
+      )
+      match cp_to_tensor(cp) {
+        Err(e) => {
+          checks.push(
+            make_check(
+              "reconstruction",
+              false,
+              1.0,
+              0.0,
+              "cp_to_tensor failed: " + e.message(),
+            ),
+          )
+          {
+            method_name,
+            certified: false,
+            checks,
+            reconstructed_rel_error: 1.0,
+            claimed_rel_error: claimed,
+            error_discrepancy: 1.0,
+            max_orthogonality_defect: 0.0,
+            energy_defect: 1.0,
+            compression_ratio: comp_ratio,
+            original_norm: orig_norm,
+            reconstructed_norm: 0.0,
+          }
+        }
+        Ok(recon) => {
+          let recon_norm = recon.frobenius_norm()
+          if !shape_ok {
+            checks.push(
+              make_check(
+                "observed_reconstruction_error", false, 1.0, max_obs_rel_error, "Cannot evaluate masked residual on mismatched shape",
+              ),
+            )
+            return {
+              method_name,
+              certified: false,
+              checks,
+              reconstructed_rel_error: 1.0,
+              claimed_rel_error: claimed,
+              error_discrepancy: 1.0,
+              max_orthogonality_defect: 0.0,
+              energy_defect: 1.0,
+              compression_ratio: comp_ratio,
+              original_norm: orig_norm,
+              reconstructed_norm: recon_norm,
+            }
+          }
+          let actual_err = masked_relative_error(
+            original, recon, mask, obs_norm,
+          )
+          let err_ok = valid_max_err && actual_err <= max_obs_rel_error
+          checks.push(
+            make_check(
+              "observed_reconstruction_error", err_ok, actual_err, max_obs_rel_error,
+              "Independent ||M * (X - X_hat)||_F / ||M * X||_F",
+            ),
+          )
+          let disc = (actual_err - claimed).abs()
+          let claim_tol = 1.0e-9
+          let claim_ok = is_finite(claimed) && disc <= claim_tol
+          checks.push(
+            make_check(
+              "error_claim_consistency", claim_ok, disc, claim_tol, "Discrepancy between independent observed residual and claimed final_error",
+            ),
+          )
+          let norm_scale = if recon_norm > 1.0e-15 { recon_norm } else { 1.0 }
+          let cp_norm_def = match cp_norm(cp) {
+            Err(_) => 1.0
+            Ok(cn) => (cn - recon_norm).abs() / norm_scale
+          }
+          let norm_tol = 1.0e-9
+          checks.push(
+            make_check(
+              "cp_norm_parity",
+              cp_norm_def <= norm_tol,
+              cp_norm_def,
+              norm_tol,
+              "|cp_norm(cp) - ||X_hat||_F| / ||X_hat||_F",
+            ),
+          )
+          {
+            method_name,
+            certified: all_checks_passed(checks),
+            checks,
+            reconstructed_rel_error: actual_err,
+            claimed_rel_error: claimed,
+            error_discrepancy: disc,
+            max_orthogonality_defect: 0.0,
+            energy_defect: cp_norm_def,
             compression_ratio: comp_ratio,
             original_norm: orig_norm,
             reconstructed_norm: recon_norm,
