@@ -454,6 +454,68 @@ fn cp_hadamard_gram(
 }
 
 ///|
+/// Computes the positive `n`-th root of `x > 0` using only IEEE-754 exact
+/// operations (`+`, `*`, `/`, `sqrt`, and exact power-of-2 scaling) so results
+/// are bit-identical across JS (V8), Wasm-GC, and Native (glibc/MSVC) libm.
+fn nth_root(x : Double, n : Int32) -> Double {
+  if x <= 0.0 || n <= 1 {
+    return x
+  }
+  if n == 2 {
+    return x.sqrt()
+  }
+  // Exact power-of-2 range reduction: x = scaled * (2^n)^shift, scaled in [1, 2^n)
+  let mut pow2n = 1.0
+  let mut exact_scale = true
+  for _i = 0; _i < n; _i = _i + 1 {
+    if pow2n > 1.0e200 {
+      exact_scale = false
+      break
+    }
+    pow2n = pow2n * 2.0
+  }
+  if !exact_scale {
+    return @math.pow(x, 1.0 / n.to_double())
+  }
+  let mut scaled = x
+  let mut shift = 0
+  while scaled >= pow2n {
+    scaled = scaled / pow2n
+    shift = shift + 1
+  }
+  while scaled < 1.0 {
+    scaled = scaled * pow2n
+    shift = shift - 1
+  }
+  // Newton-Raphson for y^n = scaled with y in [1, 2): quadratic convergence
+  // reaches full 53-bit IEEE-754 precision well within 20 iterations.
+  let nf = n.to_double()
+  let nm1 = n - 1
+  let nf_m1 = nm1.to_double()
+  let mut y = 1.5
+  for _iter = 0; _iter < 24; _iter = _iter + 1 {
+    let mut y_nm1 = 1.0
+    for _j = 0; _j < nm1; _j = _j + 1 {
+      y_nm1 = y_nm1 * y
+    }
+    let next_y = (nf_m1 * y + scaled / y_nm1) / nf
+    if next_y == y {
+      break
+    }
+    y = next_y
+  }
+  while shift > 0 {
+    y = y * 2.0
+    shift = shift - 1
+  }
+  while shift < 0 {
+    y = y * 0.5
+    shift = shift + 1
+  }
+  y
+}
+
+///|
 /// Rebalances column norms symmetrically across all factor matrices to prevent
 /// intermediate overflow/underflow during ALS/HALS iterations.
 fn rebalance_factors(factors : Array[Tensor], rank : Int32) -> Unit {
@@ -461,7 +523,6 @@ fn rebalance_factors(factors : Array[Tensor], rank : Int32) -> Unit {
   if ndim <= 1 {
     return
   }
-  let inv_n = 1.0 / ndim.to_double()
   for r = 0; r < rank; r = r + 1 {
     let mut prod_norm = 1.0
     let col_norms : Array[Double] = Array::make(ndim, 0.0)
@@ -482,7 +543,7 @@ fn rebalance_factors(factors : Array[Tensor], rank : Int32) -> Unit {
       }
     }
     if !zero_found && prod_norm > 0.0 {
-      let target = @math.pow(prod_norm, inv_n)
+      let target = nth_root(prod_norm, ndim)
       for m = 0; m < ndim; m = m + 1 {
         let scale = target / col_norms[m]
         let rows = factors[m].shape[0]
@@ -505,10 +566,7 @@ fn init_cp_factors(
   let factors : Array[Tensor] = []
   let tensor_norm = tensor.frobenius_norm()
   let base_scale = if tensor_norm > 0.0 {
-    @math.pow(
-      tensor_norm / tensor.size().to_double().sqrt(),
-      1.0 / ndim.to_double(),
-    )
+    nth_root(tensor_norm / tensor.size().to_double().sqrt(), ndim)
   } else {
     1.0
   }

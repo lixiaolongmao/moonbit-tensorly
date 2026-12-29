@@ -3,6 +3,15 @@
 pub let json_schema_version : String = "lixiaolongmao.tensorly.v1"
 
 ///|
+fn pow10_double(d : Int32) -> Double {
+  let mut p = 1.0
+  for _i = 0; _i < d; _i = _i + 1 {
+    p = p * 10.0
+  }
+  p
+}
+
+///|
 /// Formats a finite `Double` with exact fixed `decimals` digits (`0..=12`),
 /// producing byte-identical strings across `js`, `wasm-gc`, and `native` targets.
 pub fn format_fixed(value : Double, decimals : Int32) -> String {
@@ -12,7 +21,7 @@ pub fn format_fixed(value : Double, decimals : Int32) -> String {
   let d = if decimals < 0 { 0 } else if decimals > 12 { 12 } else { decimals }
   let neg = value < 0.0
   let abs_v = if neg { -value } else { value }
-  let scale = @math.pow(10.0, d.to_double())
+  let scale = pow10_double(d)
   let scaled = (abs_v * scale + 0.5).floor()
   // Guard against Int64 overflow for very large magnitudes
   if scaled >= 9.0e18 {
@@ -70,7 +79,7 @@ pub fn format_sci(value : Double, decimals : Int32) -> String {
     abs_v = abs_v * 10.0
     exp = exp - 1
   }
-  let scale = @math.pow(10.0, d.to_double())
+  let scale = pow10_double(d)
   let mut rounded = (abs_v * scale + 0.5).floor()
   let limit = 10.0 * scale
   if rounded >= limit {
