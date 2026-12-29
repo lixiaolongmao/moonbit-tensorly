@@ -4,7 +4,7 @@ fn main {
     Err(e) => println("ERROR: " + e.message())
     Ok(doc) => {
       let x = doc.tensor()
-      println("=== moonbit-tensorly Demo (lixiaolongmao/tensorly@0.2.0) ===")
+      println("=== moonbit-tensorly Demo (lixiaolongmao/tensorly@0.2.1) ===")
       println(
         "Document: " +
         doc.name() +
@@ -13,6 +13,7 @@ fn main {
         " | Norm: " +
         @lib.format_fixed(x.frobenius_norm(), 6),
       )
+      let mut cp_factors_opt : Array[@lib.Tensor]? = None
       match
         @lib.parafac_als(
           x,
@@ -20,6 +21,7 @@ fn main {
         ) {
         Err(e) => println("CP-ALS ERROR: " + e.message())
         Ok(cp) => {
+          cp_factors_opt = Some(cp.factors())
           let cert = @lib.audit_cp(x, cp, 1.0e-6, false)
           println(
             "CP-ALS (R=3): err=" +
@@ -47,7 +49,44 @@ fn main {
             "x certified=" +
             cert.certified().to_string(),
           )
+          match cp_factors_opt {
+            Some(cp_f) =>
+              match @lib.congruence_coefficient(cp_f, ncp.factors()) {
+                Ok((cong, _)) =>
+                  println(
+                    "CP vs NCP Congruence (Hungarian): " +
+                    @lib.format_fixed(cong, 6),
+                  )
+                Err(e) => println("CONGRUENCE ERROR: " + e.message())
+              }
+            None => ()
+          }
         }
+      }
+      match @lib.Tensor::ones(x.shape()) {
+        Err(e) => println("MASK ERROR: " + e.message())
+        Ok(m0) =>
+          match m0.with_value([0, 0, 0], 0.0) {
+            Err(e) => println("MASK SET ERROR: " + e.message())
+            Ok(mask) =>
+              match
+                @lib.parafac_als_masked(
+                  x,
+                  mask,
+                  @lib.CpConfig::new(3).with_max_iter(250).with_tol(1.0e-10),
+                ) {
+                Err(e) => println("MASKED CP ERROR: " + e.message())
+                Ok(mcp) => {
+                  let mcert = @lib.audit_cp_masked(x, mask, mcp, 1.0e-6)
+                  println(
+                    "Masked CP Completion (R=3): obs_err=" +
+                    @lib.format_sci(mcert.reconstructed_rel_error(), 4) +
+                    " certified=" +
+                    mcert.certified().to_string(),
+                  )
+                }
+              }
+          }
       }
       match @lib.tucker_hooi(x, @lib.TuckerConfig::new([3, 3, 3])) {
         Err(e) => println("Tucker ERROR: " + e.message())

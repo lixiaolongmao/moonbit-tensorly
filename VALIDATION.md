@@ -1,7 +1,7 @@
 # Verification, Numerical Accuracy & Benchmark Report (`VALIDATION.md`)
 
 All measurements in this report were captured on **`moonc v1.0.0-rc3+59b6157b9`** (`moon 0.1.20261218`),
-Node.js `v24.18.0`, Python `3.13.9`, NumPy `2.5.1`, and SciPy `1.18.1` for `lixiaolongmao/tensorly@0.2.0`.
+Node.js `v24.18.0`, Python `3.13.9`, NumPy `2.5.1`, and SciPy `1.18.1` for `lixiaolongmao/tensorly@0.2.1`.
 
 ---
 
@@ -26,19 +26,19 @@ Every decomposition, unfolding, singular value spectrum, masked completion, and 
 | Fortran `ORDER: F` to C-order parity | `fortran_order_3d.tns` (`3x4x2`) | NumPy `reshape(..., order="F")` | **`0.000e+00`** (max abs) | `< 1.0e-12` | PASS |
 | Verbatim OSI Apache-2.0 `LICENSE` | `LICENSE` (11,358 B, LF) | SHA-256 `cfc7749b...` | Exact match | Exact match | PASS |
 
-In addition, `verification/verify_tensorly.py` cross-checks `unfold`, `tucker`, `non_negative_tucker`, `parafac`, `parafac(..., mask=mask)`, and `tensor_train` directly against the upstream Python `tensorly` package in GitHub Actions CI.
+In addition, `verification/verify_tensorly.py` cross-checks `unfold`, `tucker`, `non_negative_tucker_hals`, `parafac`, `non_negative_parafac`, `parafac(..., mask=mask)`, `tensor_train`, `congruence_coefficient`, `cp_norm`, and `tucker_norm` directly against the upstream Python `tensorly` package in GitHub Actions CI.
 
 ---
 
 ## 2. Three-Backend Parity & Test Suite Matrix
 
-All tests execute with `--deny-warn` and zero compiler warnings across all three MoonBit targets, using pure IEEE-754 arithmetic (no `@math.pow` in numerical kernels or parsers) for bit-exact Linux/Windows cross-backend reproducibility:
+All tests execute with `--deny-warn` and zero compiler warnings across all three MoonBit targets, using pure IEEE-754 arithmetic (zero `@math.` transcendental imports across the entire library) for bit-exact Linux/Windows cross-backend reproducibility:
 
 | Target | `moon check --deny-warn` | `moon test --deny-warn` | `moon build --release --deny-warn` | `cmd/main` & `cmd/audit_suite` Parity | `examples/public_consumer` |
 |---|---|---|---|---|---|
-| **`js`** | PASS (0 warnings) | **94 / 94 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
-| **`wasm-gc`** | PASS (0 warnings) | **94 / 94 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
-| **`native`** | PASS (0 warnings) | **94 / 94 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`js`** | PASS (0 warnings) | **97 / 97 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`wasm-gc`** | PASS (0 warnings) | **97 / 97 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`native`** | PASS (0 warnings) | **97 / 97 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
 
 ---
 
@@ -48,8 +48,8 @@ All tests execute with `--deny-warn` and zero compiler warnings across all three
 
 | Workload | Native Median (ms) | Native Min–Max (ms) | Wasm-GC Median (ms) | Wasm-GC Min–Max (ms) | JS / Node Median (ms) | JS / Node Min–Max (ms) |
 |---|---:|---|---:|---|---:|---|
-| `cmd/main` (CP-ALS + NCP + Tucker HOOI + Non-Negative Tucker HALS+FISTA + TT-SVD + TT-Round + Audits) | **64.58** | 64.20–67.01 | **67.10** | 65.76–67.38 | **150.54** | 135.89–156.11 |
-| `cmd/audit_suite` (Positive Audits + Tamper Controls + NTucker Audit + UTF-16LE Round-Trip) | **65.34** | 64.67–66.00 | **68.56** | 66.62–69.78 | **140.88** | 138.47–142.33 |
+| `cmd/main` (CP-ALS + NCP + Congruence + Masked CP + Tucker HOOI + Non-Negative Tucker + TT-SVD + TT-Round + Audits) | **64.06** | 61.81–69.44 | **65.39** | 64.65–67.83 | **142.00** | 139.04–142.17 |
+| `cmd/audit_suite` (Positive Audits + Tamper Controls + NTucker Audit + UTF-16LE Round-Trip) | **60.57** | 59.83–63.22 | **63.14** | 61.72–64.22 | **128.56** | 125.91–129.53 |
 
 *(Timings include full OS process startup + runtime startup + numerical computation across all 5 decomposition families.)*
 
@@ -84,7 +84,7 @@ To eliminate self-consistent audit illusions, `audit_cp`, `audit_cp_masked`, `au
 
 ## 6. Out-of-Spec Non-Goals (Explicit Boundary)
 
-The following capabilities lie outside the core pure-MoonBit dense multilinear decomposition scope of `v0.2.0` and are intentionally excluded rather than silently stubbed:
+The following capabilities lie outside the core pure-MoonBit dense multilinear decomposition scope of `v0.2.1` and are intentionally excluded rather than silently stubbed:
 
 - GPU / CUDA / PyTorch / JAX / CuPy autograd backend dispatch (this package is a zero-FFI pure-MoonBit numerical core running natively across JS, Wasm-GC, and Native).
 - Native compressed sparse storage kernels (CSF/HiCOO) for billion-entry sparse tensors (`# FORMAT: coo` currently validates and materializes into bounded dense tensors within `max_tensor_elements`).

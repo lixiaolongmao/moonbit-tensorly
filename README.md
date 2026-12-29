@@ -38,7 +38,7 @@ Raw Bytes (UTF-8 / UTF-8 BOM / UTF-16 LE|BE BOM, <= 16 MiB)
 | `js/` & `tools/tensorly.cjs` | CJS `foreign_library` (`#export_name`) + thin Node CLI (13 subcommands, 16 MiB cap, `--stdin`, `--mask`, `--out --exclusive`) |
 | `examples/` | 10 fixtures (rank-2 JSON, fluorescence EEM `V`/`mV`/`UTF-16LE` twins, 4-D field, sparse COO, Fortran `ORDER: F`, 20%-missing sensor array + mask, 12×10×8 hyperspectral cube) |
 | `examples/public_consumer/` | Standalone external consumer verified against the real packaged ZIP on all 3 backends |
-| `tensorly_test.mbt`, `v02_test.mbt`, `audit_tamper_test.mbt`, `README.mbt.md` | 94 tests × 3 backends (incl. 10 P0-5 tamper negative controls and 8 `mbt check` doc-tests) |
+| `tensorly_test.mbt`, `v02_test.mbt`, `audit_tamper_test.mbt`, `README.mbt.md` | 97 tests × 3 backends (incl. 10 P0-5 tamper negative controls, 1D/2D/5D coverage, and 8 `mbt check` doc-tests) |
 | `tools/*.py`, `verification/*.py` | Compiler floor, 9-mutant package gate, 44 CLI contract tests, benchmarks, NumPy/SciPy & TensorLy oracles |
 
 ---
@@ -208,14 +208,14 @@ Measured on `moonc v1.0.0-rc3+59b6157b9` (1 warmup + 5 timed Release runs, full 
 
 | Workload | Native (ms) | Wasm-GC (ms) | JS / Node (ms) |
 |---|---:|---:|---:|
-| `cmd/main` (CP-ALS + NCP + Tucker HOOI + Non-Negative Tucker + TT-SVD + TT-Round + Audits) | **64.58** | **67.10** | **150.54** |
-| `cmd/audit_suite` (Positive Audits + NTucker Audit + Tamper Controls + UTF-16LE Round-Trip) | **65.34** | **68.56** | **140.88** |
+| `cmd/main` (CP-ALS + NCP + Congruence + Masked CP + Tucker HOOI + Non-Negative Tucker + TT-SVD + TT-Round + Audits) | **64.06** | **65.39** | **142.00** |
+| `cmd/audit_suite` (Positive Audits + NTucker Audit + Tamper Controls + UTF-16LE Round-Trip) | **60.57** | **63.14** | **128.56** |
 
 ---
 
 ## Fail-Closed Safety, Verification & Licensing
 
-- **Zero Static Safety Violations** across all non-test `.mbt` files: **0** `.unwrap()`, **0** `panic()`, **0** `abort()`, **0** `todo()`, **0** `Err(_) => ()`, **0** `_ => ()`.
-- **94 / 94 MoonBit Tests × 3 Backends** (`--deny-warn`), including **10 P0-5 negative-control tamper tests** (`audit_tamper_test.mbt`) proving forged errors, factor/core perturbations, non-orthogonal factors, negative NCP/NTucker entries, and non-binary masks fail closed, plus **8 `README.mbt.md` `mbt check` doc-tests**.
+- **Zero Static Safety Violations & Zero Platform `@math.` Transcendental Drift** across all non-test `.mbt` files: **0** `.unwrap()`, **0** `panic()`, **0** `abort()`, **0** `todo()`, **0** `Err(_) => ()`, **0** `_ => ()`, **0** `@math.` calls (`moon.pkg` has zero imports).
+- **97 / 97 MoonBit Tests × 3 Backends** (`--deny-warn`), including **10 P0-5 negative-control tamper tests** (`audit_tamper_test.mbt`), **1-D/2-D/4-D/5-D** arbitrary-order & public-API guard tests (`v02_test.mbt`), plus **8 `README.mbt.md` `mbt check` doc-tests**.
 - **44 / 44 CLI Contract Tests** (`tools/ci-consumers.py`), **9 / 9 Adversarial ZIP Mutants Rejected** (`tools/ci-package.py`), and **3-Backend Public Consumer Parity** (`tools/ci-public-consumer.py`).
 - **License & Provenance**: Verbatim OSI **Apache-2.0** ([LICENSE](LICENSE), SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`); upstream TensorLy (BSD-3-Clause) attribution in [NOTICE](NOTICE); 3-tier fixture & literature provenance in [SOURCES.md](SOURCES.md); full verification & non-goals in [VALIDATION.md](VALIDATION.md); 1-page proposal in [PROPOSAL.md](PROPOSAL.md).

@@ -15,6 +15,42 @@ fn xml_escape(s : String) -> String {
 }
 
 ///|
+/// Pure IEEE-754 base-10 logarithm for positive `x > 0` (zero platform `@math.log10` drift).
+/// Reduces `x` into `[1.0, 10.0)` by exact powers of `10.0`, then reduces `[1.0, 10.0)` into
+/// `[0.707, 1.414]` by powers of `2.0` and evaluates `ln(u) = 2 * sum_{k=0}^{10} z^(2k+1)/(2k+1)`.
+fn log10_ieee(x : Double) -> Double {
+  if x <= 0.0 || !is_finite(x) {
+    return -14.0
+  }
+  let mut v = x
+  let mut e10 = 0
+  while v >= 10.0 {
+    v = v * 0.1
+    e10 = e10 + 1
+  }
+  while v < 1.0 && e10 > -308 {
+    v = v * 10.0
+    e10 = e10 - 1
+  }
+  let mut e2 = 0
+  while v >= 1.4142135623730951 {
+    v = v * 0.5
+    e2 = e2 + 1
+  }
+  let z = (v - 1.0) / (v + 1.0)
+  let z2 = z * z
+  let mut term = z
+  let mut sum = z
+  for k = 1; k <= 10; k = k + 1 {
+    term = term * z2
+    sum = sum + term / (2 * k + 1).to_double()
+  }
+  let ln_v = 2.0 * sum + e2.to_double() * 0.6931471805599453
+  let inv_ln10 = 0.4342944819032518
+  e10.to_double() + ln_v * inv_ln10
+}
+
+///|
 fn mode_color(mode : Int32) -> String {
   match mode % 5 {
     0 => "#38bdf8"
@@ -171,24 +207,34 @@ pub fn render_decomposition_svg(
         "\"/>\n",
       )
     }
-    // Legend pill
-    let leg_x = 64 + m * 95
-    buf.write_string(
-      "<rect x=\"" +
-      leg_x.to_string() +
-      "\" y=\"280\" width=\"10\" height=\"10\" fill=\"" +
-      col +
-      "\" rx=\"2\"/>\n",
-    )
-    buf.write_string(
-      "<text x=\"" +
-      (leg_x + 14).to_string() +
-      "\" y=\"289\" fill=\"#cbd5e1\" font-family=\"monospace\" font-size=\"10\">Mode " +
-      m.to_string() +
-      " (r=" +
-      sp.numerical_rank.to_string() +
-      ")</text>\n",
-    )
+    // Adaptive legend pill: wraps cleanly inside Panel 1 (x: 24..524) for 5-D+ tensors
+    let per_row = 4
+    let col_idx = m % per_row
+    let row_idx = m / per_row
+    if row_idx < 2 {
+      let leg_x = 64 + col_idx * 108
+      let leg_y = 276 + row_idx * 14
+      buf.write_string(
+        "<rect x=\"" +
+        leg_x.to_string() +
+        "\" y=\"" +
+        leg_y.to_string() +
+        "\" width=\"10\" height=\"10\" fill=\"" +
+        col +
+        "\" rx=\"2\"/>\n",
+      )
+      buf.write_string(
+        "<text x=\"" +
+        (leg_x + 14).to_string() +
+        "\" y=\"" +
+        (leg_y + 9).to_string() +
+        "\" fill=\"#cbd5e1\" font-family=\"monospace\" font-size=\"10\">M" +
+        m.to_string() +
+        " (r=" +
+        sp.numerical_rank.to_string() +
+        ")</text>\n",
+      )
+    }
   }
   // Panel 2: CP-ALS Convergence Curve (x: 544..1056, y: 74..304)
   buf.write_string(
@@ -239,7 +285,7 @@ pub fn render_decomposition_svg(
     }
     for i = 0; i < errs.length(); i = i + 1 {
       let ev = if errs[i] > 1.0e-14 { errs[i] } else { 1.0e-14 }
-      let lv = @math.log10(ev)
+      let lv = log10_ieee(ev)
       let clamped_l = if lv < log_min {
         log_min
       } else if lv > log_max {

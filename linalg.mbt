@@ -767,16 +767,50 @@ pub fn solve_linear(a : Tensor, b : Tensor) -> Result[Tensor, TensorError] {
 
 ///|
 /// Solves `(G + ridge * I) * X = B`, falling back to SVD pseudoinverse if `G` is rank-deficient.
+/// Fails closed on non-square `G`, mismatched `rhs`, or negative/non-finite `ridge`.
 pub fn solve_regularized_or_pinv(
   gram : Tensor,
   rhs : Tensor,
   ridge : Double,
 ) -> Result[Tensor, TensorError] {
+  if gram.shape.length() != 2 || gram.shape[0] != gram.shape[1] {
+    return Err(
+      ShapeMismatch(
+        "solve_regularized_or_pinv requires a square 2-D matrix G, got " +
+        format_shape(gram.shape),
+      ),
+    )
+  }
+  if rhs.shape.length() != 2 || rhs.shape[0] != gram.shape[0] {
+    return Err(
+      ShapeMismatch(
+        "solve_regularized_or_pinv requires 2-D rhs matching G rows (" +
+        gram.shape[0].to_string() +
+        "), got " +
+        format_shape(rhs.shape),
+      ),
+    )
+  }
+  if !is_finite(ridge) || ridge < 0.0 {
+    return Err(
+      InvalidParameter(
+        "solve_regularized_or_pinv ridge must be finite and >= 0.0",
+      ),
+    )
+  }
   let n = gram.shape[0]
   let reg = gram.copy()
   if ridge > 0.0 {
     for i = 0; i < n; i = i + 1 {
-      reg.data[i * n + i] = reg.data[i * n + i] + ridge
+      let d = reg.data[i * n + i] + ridge
+      if !is_finite(d) {
+        return Err(
+          NonFiniteValue(
+            "Overflow adding ridge to diagonal in solve_regularized_or_pinv",
+          ),
+        )
+      }
+      reg.data[i * n + i] = d
     }
   }
   match solve_linear(reg, rhs) {

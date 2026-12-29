@@ -1064,11 +1064,15 @@ pub fn kronecker(matrices : Array[Tensor]) -> Result[Tensor, TensorError] {
     let c1 = acc.shape[1]
     let r2 = b.shape[0]
     let c2 = b.shape[1]
-    let out_r = r1 * r2
-    let out_c = c1 * c2
-    if out_r > max_tensor_elements / out_c {
+    let out_r64 = r1.to_int64() * r2.to_int64()
+    let out_c64 = c1.to_int64() * c2.to_int64()
+    if out_r64 > max_tensor_elements.to_int64() ||
+      out_c64 > max_tensor_elements.to_int64() ||
+      out_r64 * out_c64 > max_tensor_elements.to_int64() {
       return Err(InvalidDimension("kronecker output exceeds max tensor size"))
     }
+    let out_r = out_r64.to_int()
+    let out_c = out_c64.to_int()
     let out : Array[Double] = Array::make(out_r * out_c, 0.0)
     for i1 = 0; i1 < r1; i1 = i1 + 1 {
       for j1 = 0; j1 < c1; j1 = j1 + 1 {
@@ -1077,7 +1081,11 @@ pub fn kronecker(matrices : Array[Tensor]) -> Result[Tensor, TensorError] {
           let row = (i1 * r2 + i2) * out_c + j1 * c2
           let b_row = i2 * c2
           for j2 = 0; j2 < c2; j2 = j2 + 1 {
-            out[row + j2] = a_val * b.data[b_row + j2]
+            let prod = a_val * b.data[b_row + j2]
+            if !is_finite(prod) {
+              return Err(NonFiniteValue("Overflow in kronecker"))
+            }
+            out[row + j2] = prod
           }
         }
       }
@@ -1095,6 +1103,17 @@ pub fn khatri_rao(
   matrices : Array[Tensor],
   skip_matrix : Int32,
 ) -> Result[Tensor, TensorError] {
+  if skip_matrix < -1 || skip_matrix >= matrices.length() {
+    return Err(
+      InvalidMode(
+        "khatri_rao skip_matrix " +
+        skip_matrix.to_string() +
+        " out of bounds (expected -1 or 0.." +
+        (matrices.length() - 1).to_string() +
+        ")",
+      ),
+    )
+  }
   let kept : Array[Tensor] = []
   for i = 0; i < matrices.length(); i = i + 1 {
     if i != skip_matrix {
@@ -1130,10 +1149,12 @@ pub fn khatri_rao(
     let b = kept[idx]
     let r1 = acc.shape[0]
     let r2 = b.shape[0]
-    let out_r = r1 * r2
-    if out_r > max_tensor_elements / rank {
+    let out_r64 = r1.to_int64() * r2.to_int64()
+    if out_r64 > max_tensor_elements.to_int64() ||
+      out_r64 * rank.to_int64() > max_tensor_elements.to_int64() {
       return Err(InvalidDimension("khatri_rao output exceeds max tensor size"))
     }
+    let out_r = out_r64.to_int()
     let out : Array[Double] = Array::make(out_r * rank, 0.0)
     for i1 = 0; i1 < r1; i1 = i1 + 1 {
       let a_off = i1 * rank
@@ -1141,7 +1162,11 @@ pub fn khatri_rao(
         let b_off = i2 * rank
         let o_off = (i1 * r2 + i2) * rank
         for r = 0; r < rank; r = r + 1 {
-          out[o_off + r] = acc.data[a_off + r] * b.data[b_off + r]
+          let prod = acc.data[a_off + r] * b.data[b_off + r]
+          if !is_finite(prod) {
+            return Err(NonFiniteValue("Overflow in khatri_rao"))
+          }
+          out[o_off + r] = prod
         }
       }
     }
@@ -1226,6 +1251,11 @@ pub fn mttkrp(
       }
       coords[k] = 0
       k = k - 1
+    }
+  }
+  for idx = 0; idx < out.length(); idx = idx + 1 {
+    if !is_finite(out[idx]) {
+      return Err(NonFiniteValue("Overflow in mttkrp"))
     }
   }
   Ok({ shape: [out_rows, rank], strides: [rank, 1], data: out, })

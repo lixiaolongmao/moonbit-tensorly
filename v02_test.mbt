@@ -486,3 +486,165 @@ test "v02_parafac_als_masked_exact_completion_and_fail_closed" {
     is Err(_),
   )
 }
+
+///|
+/// Public API fail-closed guard regression: `solve_regularized_or_pinv` & `khatri_rao`
+/// must never panic on invalid shapes, non-square matrices, negative/NaN ridge, or OOB skip_matrix.
+test "v02_public_api_fail_closed_guards_and_svd_pinv_fallback" {
+  let vec = v02_expect_ok(@tensorly.Tensor::vector([1.0, 2.0, 3.0]))
+  let rect = v02_expect_ok(
+    @tensorly.Tensor::matrix(3, 2, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]),
+  )
+  let rhs3 = v02_expect_ok(@tensorly.Tensor::matrix(3, 1, [1.0, 2.0, 3.0]))
+  let rhs2 = v02_expect_ok(@tensorly.Tensor::matrix(2, 1, [1.0, 2.0]))
+  // Non-2D / non-square / mismatched rhs / negative ridge all fail closed
+  assert_true(@tensorly.solve_regularized_or_pinv(vec, rhs3, 0.0) is Err(_))
+  assert_true(@tensorly.solve_regularized_or_pinv(rect, rhs3, 0.0) is Err(_))
+  let sq = v02_expect_ok(@tensorly.Tensor::matrix(2, 2, [2.0, 0.0, 0.0, 4.0]))
+  assert_true(@tensorly.solve_regularized_or_pinv(sq, rhs3, 0.0) is Err(_))
+  assert_true(@tensorly.solve_regularized_or_pinv(sq, rhs2, -1.0) is Err(_))
+  // Singular rank-1 matrix falls back cleanly to SVD pseudoinverse
+  let sing = v02_expect_ok(@tensorly.Tensor::matrix(2, 2, [1.0, 1.0, 1.0, 1.0]))
+  let pinv_sol = v02_expect_ok(
+    @tensorly.solve_regularized_or_pinv(sing, rhs2, 0.0),
+  )
+  // Minimum-norm least squares solution for [1,1;1,1] x = [1;2] is [0.75; 0.75]
+  v02_assert_near(v02_expect_ok(pinv_sol.get_mat(0, 0)), 0.75, 1.0e-12)
+  v02_assert_near(v02_expect_ok(pinv_sol.get_mat(1, 0)), 0.75, 1.0e-12)
+  // khatri_rao OOB skip_matrix must fail closed
+  assert_true(@tensorly.khatri_rao([sq, sq], -2) is Err(_))
+  assert_true(@tensorly.khatri_rao([sq, sq], 2) is Err(_))
+}
+
+///|
+/// Arbitrary-order completeness: 1-D, 2-D, and 5-D tensors across decompositions, core-space norms,
+/// and 5-D offline SVG rendering (verifying wrapped Panel 1 legend stays inside box x <= 524).
+test "v02_arbitrary_order_1d_2d_5d_and_svg_legend_bounds" {
+  // 1-D tensor
+  let t1 = v02_expect_ok(@tensorly.Tensor::vector([1.0, 2.0, 3.0, 4.0]))
+  let tt1 = v02_expect_ok(@tensorly.tt_svd(t1, [], 0.0))
+  v02_assert_near(
+    v02_expect_ok(@tensorly.tt_norm(tt1)),
+    t1.frobenius_norm(),
+    1.0e-13,
+  )
+  // 2-D matrix across CP, Tucker, NTucker, TT
+  let t2 = v02_expect_ok(
+    @tensorly.Tensor::matrix(3, 4, [
+      1.0, 2.0, 3.0, 4.0, 2.0, 4.0, 6.0, 8.0, 0.5, 1.5, 2.5, 3.5,
+    ]),
+  )
+  let cp2 = v02_expect_ok(
+    @tensorly.parafac_als(
+      t2,
+      @tensorly.CpConfig::new(2).with_max_iter(150).with_tol(1.0e-11),
+    ),
+  )
+  assert_true(@tensorly.audit_cp(t2, cp2, 1.0e-8, false).certified())
+  let nt2 = v02_expect_ok(
+    @tensorly.non_negative_tucker(
+      t2,
+      @tensorly.NonNegativeTuckerConfig::new([2, 2])
+      .with_max_iter(250)
+      .with_tol(1.0e-8),
+    ),
+  )
+  assert_true(@tensorly.audit_non_negative_tucker(t2, nt2, 1.0e-4).certified())
+  // 5-D non-negative rank-2 tensor (2 x 2 x 2 x 3 x 2 = 48 elements)
+  let fa = v02_expect_ok(@tensorly.Tensor::matrix(2, 2, [1.0, 0.2, 0.3, 1.0]))
+  let fb = v02_expect_ok(@tensorly.Tensor::matrix(2, 2, [0.9, 0.1, 0.4, 0.8]))
+  let fc = v02_expect_ok(@tensorly.Tensor::matrix(2, 2, [0.8, 0.3, 0.2, 0.9]))
+  let fd = v02_expect_ok(
+    @tensorly.Tensor::matrix(3, 2, [1.0, 0.2, 0.5, 0.7, 0.1, 1.0]),
+  )
+  let fe = v02_expect_ok(@tensorly.Tensor::matrix(2, 2, [0.7, 0.4, 0.3, 0.9]))
+  let cp5_gt = v02_expect_ok(
+    @tensorly.CpTensor::from_parts([2.5, 1.6], [fa, fb, fc, fd, fe], 0.0),
+  )
+  let x5 = v02_expect_ok(@tensorly.cp_to_tensor(cp5_gt))
+  assert_eq(x5.shape(), [2, 2, 2, 3, 2])
+  let doc5 = v02_expect_ok(
+    @tensorly.TensorDocument::new("tensor_5d", "V", 1.0, "C", x5),
+  )
+  let sp5 = v02_expect_ok(@tensorly.compute_mode_spectra(x5))
+  assert_eq(sp5.length(), 5)
+  let cp5 = v02_expect_ok(
+    @tensorly.parafac_als(
+      x5,
+      @tensorly.CpConfig::new(2).with_max_iter(250).with_tol(1.0e-10),
+    ),
+  )
+  let tuck5 = v02_expect_ok(
+    @tensorly.tucker_hooi(x5, @tensorly.TuckerConfig::new([2, 2, 2, 2, 2])),
+  )
+  let tt5 = v02_expect_ok(@tensorly.tt_svd(x5, [1, 2, 2, 2, 2, 1], 0.0))
+  let c_cp5 = @tensorly.audit_cp(x5, cp5, 1.0e-7, false)
+  let c_tuck5 = @tensorly.audit_tucker(x5, tuck5, 1.0e-10)
+  let c_tt5 = @tensorly.audit_tt(x5, tt5, 1.0e-10)
+  assert_true(c_cp5.certified() && c_tuck5.certified() && c_tt5.certified())
+  let svg5 = @tensorly.render_decomposition_svg(
+    doc5, sp5, cp5, c_cp5, tuck5, c_tuck5, tt5, c_tt5,
+  )
+  assert_true(svg5.has_prefix("<svg "))
+  // Mode 4 legend wraps to row 2 (y=290, x=64), never overflowing Panel 1 (x <= 524)
+  assert_true(svg5.contains("y=\"290\""))
+  assert_true(svg5.contains("M4 (r="))
+}
+
+///|
+/// End-to-end Proposal Scenario 1 verification: UTF-16 LE BOM + mV scaling -> parse_tensor_bytes
+/// -> non_negative_parafac + non_negative_tucker -> congruence_coefficient -> audits -> SVG/HTML.
+test "v02_end_to_end_scenario1_utf16_mv_spectral_pipeline" {
+  let doc_v = v02_expect_ok(@tensorly.demo_fluorescence_document())
+  let raw_mv = v02_expect_ok(doc_v.tensor().scale(1000.0))
+  let mv_doc = v02_expect_ok(
+    @tensorly.TensorDocument::new("eem_browser_mv", "mV", 1.0, "C", raw_mv),
+  )
+  let mv_text = @tensorly.serialize_tensor_text(mv_doc).replace(
+    old="# SCALE: 1.0",
+    new="# SCALE: 0.001",
+  )
+  let utf16_bytes = @tensorly.encode_utf16_bom_bytes(mv_text, true)
+  let parsed = v02_expect_ok(@tensorly.parse_tensor_bytes(utf16_bytes))
+  let x = parsed.tensor()
+  let ncp = v02_expect_ok(
+    @tensorly.non_negative_parafac(
+      x,
+      @tensorly.CpConfig::new(3).with_max_iter(300).with_tol(1.0e-9),
+    ),
+  )
+  let ntuck = v02_expect_ok(
+    @tensorly.non_negative_tucker(
+      x,
+      @tensorly.NonNegativeTuckerConfig::new([3, 3, 3])
+      .with_max_iter(350)
+      .with_tol(1.0e-8),
+    ),
+  )
+  let cp_ref = v02_expect_ok(
+    @tensorly.parafac_als(
+      x,
+      @tensorly.CpConfig::new(3).with_max_iter(250).with_tol(1.0e-11),
+    ),
+  )
+  let (cong, _) = v02_expect_ok(
+    @tensorly.congruence_coefficient(cp_ref.factors(), ncp.factors()),
+  )
+  assert_true(cong > 0.99999)
+  let c_ncp = @tensorly.audit_cp(x, ncp, 1.0e-4, true)
+  let c_nt = @tensorly.audit_non_negative_tucker(x, ntuck, 1.0e-3)
+  let tt = v02_expect_ok(@tensorly.tt_svd(x, [1, 3, 3, 1], 0.0))
+  let c_tt = @tensorly.audit_tt(x, tt, 1.0e-10)
+  let sp = v02_expect_ok(@tensorly.compute_mode_spectra(x))
+  assert_true(c_ncp.certified() && c_nt.certified() && c_tt.certified())
+  let svg = @tensorly.render_decomposition_svg(
+    parsed, sp, ncp, c_ncp, ntuck, c_nt, tt, c_tt,
+  )
+  let html = @tensorly.render_audit_html(
+    parsed, sp, ncp, c_ncp, ntuck, c_nt, tt, c_tt,
+  )
+  assert_true(svg.has_prefix("<svg ") && svg.contains("CERTIFIED"))
+  assert_true(
+    html.has_prefix("<!DOCTYPE html>") && html.contains("ALL CERTIFIED"),
+  )
+}

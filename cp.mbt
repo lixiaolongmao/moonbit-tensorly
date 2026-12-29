@@ -454,6 +454,24 @@ fn cp_hadamard_gram(
 }
 
 ///|
+/// Exact binary exponentiation `base^exp` for non-negative integer `exp`.
+fn pow_int_ieee(base : Double, exp : Int32) -> Double {
+  let mut result = 1.0
+  let mut b = base
+  let mut e = exp
+  while e > 0 {
+    if (e & 1) == 1 {
+      result = result * b
+    }
+    e = e >> 1
+    if e > 0 {
+      b = b * b
+    }
+  }
+  result
+}
+
+///|
 /// Computes the positive `n`-th root of `x > 0` using only IEEE-754 exact
 /// operations (`+`, `*`, `/`, `sqrt`, and exact power-of-2 scaling) so results
 /// are bit-identical across JS (V8), Wasm-GC, and Native (glibc/MSVC) libm.
@@ -464,53 +482,48 @@ fn nth_root(x : Double, n : Int32) -> Double {
   if n == 2 {
     return x.sqrt()
   }
-  // Exact power-of-2 range reduction: x = scaled * (2^n)^shift, scaled in [1, 2^n)
-  let mut pow2n = 1.0
-  let mut exact_scale = true
-  for _i = 0; _i < n; _i = _i + 1 {
-    if pow2n > 1.0e200 {
-      exact_scale = false
-      break
-    }
-    pow2n = pow2n * 2.0
+  // Exact power-of-2 range reduction: x = m * 2^e2 with m in [1, 2)
+  let mut m = x
+  let mut e2 = 0
+  while m >= 2.0 {
+    m = m * 0.5
+    e2 = e2 + 1
   }
-  if !exact_scale {
-    return @math.pow(x, 1.0 / n.to_double())
+  while m < 1.0 {
+    m = m * 2.0
+    e2 = e2 - 1
   }
-  let mut scaled = x
-  let mut shift = 0
-  while scaled >= pow2n {
-    scaled = scaled / pow2n
-    shift = shift + 1
+  // Split e2 = q * n + rem with rem in [0, n - 1]
+  let mut q = e2 / n
+  let mut rem = e2 - q * n
+  if rem < 0 {
+    rem = rem + n
+    q = q - 1
   }
-  while scaled < 1.0 {
-    scaled = scaled * pow2n
-    shift = shift - 1
+  // scaled = m * 2^rem is in [1, 2^n), so its n-th root lies strictly in [1, 2)
+  let mut scaled = m
+  for _i = 0; _i < rem; _i = _i + 1 {
+    scaled = scaled * 2.0
   }
-  // Newton-Raphson for y^n = scaled with y in [1, 2): quadratic convergence
-  // reaches full 53-bit IEEE-754 precision well within 20 iterations.
   let nf = n.to_double()
   let nm1 = n - 1
   let nf_m1 = nm1.to_double()
   let mut y = 1.5
-  for _iter = 0; _iter < 24; _iter = _iter + 1 {
-    let mut y_nm1 = 1.0
-    for _j = 0; _j < nm1; _j = _j + 1 {
-      y_nm1 = y_nm1 * y
-    }
+  for _iter = 0; _iter < 28; _iter = _iter + 1 {
+    let y_nm1 = pow_int_ieee(y, nm1)
     let next_y = (nf_m1 * y + scaled / y_nm1) / nf
     if next_y == y {
       break
     }
     y = next_y
   }
-  while shift > 0 {
+  while q > 0 {
     y = y * 2.0
-    shift = shift - 1
+    q = q - 1
   }
-  while shift < 0 {
+  while q < 0 {
     y = y * 0.5
-    shift = shift + 1
+    q = q + 1
   }
   y
 }
