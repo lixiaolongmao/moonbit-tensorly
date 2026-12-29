@@ -1,0 +1,33 @@
+// Generated file, DON'T EDIT IT
+package "moonport/tensorly/js"
+
+// Values
+pub fn cli_audit(Bytes, String, Int32, String, Double) -> String
+
+pub fn cli_cp(Bytes, Int32, Bool, Int32, Int32, Double) -> String
+
+pub fn cli_diff(Bytes, Bytes, Double) -> String
+
+pub fn cli_info(Bytes) -> String
+
+pub fn cli_ncp(Bytes, Int32, Bool, Int32, Int32, Double) -> String
+
+pub fn cli_render_html(Bytes, Int32) -> String
+
+pub fn cli_render_svg(Bytes, Int32) -> String
+
+pub fn cli_tt(Bytes, String, Double) -> String
+
+pub fn cli_tt_round(Bytes, String, Double) -> String
+
+pub fn cli_tucker(Bytes, String, Bool, Int32, Double) -> String
+
+pub fn cli_unfold(Bytes, Int32) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

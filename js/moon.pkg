@@ -1,0 +1,9 @@
+import {
+  "moonport/tensorly" @lib,
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "cjs" } },
+)

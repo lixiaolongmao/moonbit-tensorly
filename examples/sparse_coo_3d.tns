@@ -1,0 +1,21 @@
+# TENSORLY-V1
+# Original synthetic sparse coordinate (COO) 3-way count tensor (5x4x3)
+# NAME: sparse_coo_3d
+# UNITS: dimensionless
+# SCALE: 1.0
+# ORDER: C
+# FORMAT: coo
+# SHAPE: 5, 4, 3
+0, 0, 0, 4.5
+0, 1, 2, 2.25
+0, 3, 1, 1.5
+1, 0, 1, 3.0
+1, 2, 0, 5.25
+1, 3, 2, 2.0
+2, 1, 0, 6.0
+2, 2, 2, 3.75
+3, 0, 2, 2.5
+3, 1, 1, 4.0
+3, 3, 0, 1.75
+4, 2, 1, 5.5
+4, 3, 2, 3.25
