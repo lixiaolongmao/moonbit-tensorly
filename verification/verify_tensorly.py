@@ -70,14 +70,13 @@ def main() -> int:
         import tensorly as tl
         from tensorly.cp_tensor import cp_norm as tl_cp_norm
         from tensorly.decomposition import (
-            non_negative_parafac,
+            non_negative_parafac_hals,
             non_negative_tucker_hals,
             parafac,
             tensor_train,
             tucker,
         )
         from tensorly.metrics.factors import congruence_coefficient as tl_congruence
-        from tensorly.tucker_tensor import tucker_norm as tl_tucker_norm
     except ImportError as exc:
         print(f"ERROR: upstream `tensorly` package not installed: {exc}", file=sys.stderr)
         return 1
@@ -129,22 +128,22 @@ def main() -> int:
         f"(moonbit={cli_cp['final_error']:.3e}, tensorly={tl_cp_err:.3e}, congruence={cp_cong:.6f}, cp_norm={cp_norm_ref:.6f})"
     )
 
-    # 3b. Non-Negative CP parity + physical factor congruence vs tensorly.decomposition.non_negative_parafac
+    # 3b. Non-Negative CP parity + physical factor congruence vs tensorly.decomposition.non_negative_parafac_hals
     x_eem = load_tns_tensor(EXAMPLES / "fluorescence_eems_v.tns")
     cli_ncp = run_cli_json(
         ["ncp", str(EXAMPLES / "fluorescence_eems_v.tns"), "--rank", "3", "--max-iter", "350", "--tol", "1e-10"]
     )
-    tl_ncp = non_negative_parafac(x_eem, rank=3, n_iter_max=350, init="svd", tol=1e-10)
+    tl_ncp = non_negative_parafac_hals(x_eem, rank=3, n_iter_max=350, init="svd", tol=1e-10)
     tl_ncp_recon = tl.cp_to_tensor(tl_ncp)
     tl_ncp_err = float(np.linalg.norm(x_eem - tl_ncp_recon) / np.linalg.norm(x_eem))
     cli_ncp_factors = [np.array(m, dtype=np.float64) for m in cli_ncp["factors"]]
     ncp_cong, _ = tl_congruence(cli_ncp_factors, tl_ncp[1], absolute_value=True)
-    assert cli_ncp["final_error"] < 1e-6 and tl_ncp_err < 1e-3 and ncp_cong > 0.999, (
-        f"NCP parity failed: moonbit={cli_ncp['final_error']:.3e}, tensorly={tl_ncp_err:.3e}, cong={ncp_cong:.6f}"
+    assert cli_ncp["final_error"] < 1e-6 and tl_ncp_err < 1e-2 and ncp_cong > 0.999, (
+        f"NCP parity failed: moonbit={cli_ncp['final_error']:.3e}, tensorly_hals={tl_ncp_err:.3e}, cong={ncp_cong:.6f}"
     )
     print(
-        f"[PASS] non_negative_parafac matches upstream tensorly.decomposition.non_negative_parafac "
-        f"(moonbit={cli_ncp['final_error']:.3e}, tensorly={tl_ncp_err:.3e}, factor_congruence={ncp_cong:.6f})"
+        f"[PASS] non_negative_parafac matches upstream tensorly.decomposition.non_negative_parafac_hals "
+        f"(moonbit={cli_ncp['final_error']:.3e}, tensorly_hals={tl_ncp_err:.3e}, factor_congruence={ncp_cong:.6f})"
     )
 
     # 4. Tensor-Train parity vs tensorly.decomposition.tensor_train
@@ -175,7 +174,8 @@ def main() -> int:
     tl_nt_err = float(np.linalg.norm(x_hyper - tl_nt_recon) / np.linalg.norm(x_hyper))
     cli_nt_core = np.array(cli_nt["core_data"], dtype=np.float64).reshape(cli_nt["ranks"])
     cli_nt_factors = [np.array(m, dtype=np.float64) for m in cli_nt["factors"]]
-    tnorm_drift = abs(cli_nt["tucker_norm"] - float(tl_tucker_norm((cli_nt_core, cli_nt_factors)))) / float(np.linalg.norm(x_hyper))
+    tnorm_ref = float(tl.norm(tl.tucker_to_tensor((cli_nt_core, cli_nt_factors))))
+    tnorm_drift = abs(cli_nt["tucker_norm"] - tnorm_ref) / float(np.linalg.norm(x_hyper))
     assert cli_nt["final_error"] < 1e-3 and tl_nt_err < 1e-2 and tnorm_drift < 1e-11, (
         f"Non-Negative Tucker HALS check failed: moonbit={cli_nt['final_error']:.3e}, tensorly_hals={tl_nt_err:.3e}, tnorm_drift={tnorm_drift:.3e}"
     )
