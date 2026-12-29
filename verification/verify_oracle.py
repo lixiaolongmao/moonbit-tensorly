@@ -280,6 +280,53 @@ def main() -> int:
     metrics["fortran_order_max_err"] = for_err
     print(f"[PASS] Fortran ORDER:F parity vs NumPy: max_err={for_err:.3e}")
 
+    # 7b. Non-Negative Tucker on 12x10x8 hyperspectral cube (independent NumPy reconstruction + >= 0)
+    x_hyper = load_tns_tensor(EXAMPLES / "hyperspectral_cube_3d.tns")
+    nt_cli = run_cli_json(["ntucker", str(EXAMPLES / "hyperspectral_cube_3d.tns"), "--ranks", "3,3,3", "--max-iter", "400", "--tol", "1e-9"])
+    nt_core = np.array(nt_cli["core_data"], dtype=np.float64).reshape(nt_cli["ranks"])
+    nt_f0, nt_f1, nt_f2 = [np.array(m, dtype=np.float64) for m in nt_cli["factors"]]
+    assert np.min(nt_core) >= 0.0 and min(np.min(nt_f0), np.min(nt_f1), np.min(nt_f2)) >= 0.0
+    nt_recon = np.einsum("pqr,ip,jq,kr->ijk", nt_core, nt_f0, nt_f1, nt_f2)
+    nt_rel_err = float(np.linalg.norm(x_hyper - nt_recon) / np.linalg.norm(x_hyper))
+    nt_norm_drift = abs(nt_cli["tucker_norm"] - float(np.linalg.norm(nt_recon))) / float(np.linalg.norm(nt_recon))
+    assert nt_cli["audit"]["certified"] and nt_rel_err < 1e-3 and nt_norm_drift < 1e-11, (
+        f"NTucker hyperspectral mismatch: rel_err={nt_rel_err} norm_drift={nt_norm_drift}"
+    )
+    metrics["ntucker_hyperspectral_np_rel_err"] = nt_rel_err
+    metrics["ntucker_norm_drift"] = nt_norm_drift
+    print(f"[PASS] Non-Negative Tucker 12x10x8 hyperspectral cube: rel_err={nt_rel_err:.3e}, norm_drift={nt_norm_drift:.3e}")
+
+    # 7c. Masked CP-ALS tensor completion: independent recovery of 16 unseen missing entries!
+    A_gt = np.array([[1.0, 0.3], [0.8, 0.7], [0.4, 1.0], [0.2, 0.9], [0.9, 0.1]], dtype=np.float64)
+    B_gt = np.array([[1.0, 0.2], [0.6, 0.9], [0.3, 0.8], [0.7, 0.4]], dtype=np.float64)
+    C_gt = np.array([[0.9, 0.1], [0.5, 0.8], [0.2, 1.0], [0.8, 0.5]], dtype=np.float64)
+    x_gt = np.einsum("r,ir,jr,kr->ijk", np.array([3.2, 2.1]), A_gt, B_gt, C_gt)
+    mask_gt = load_json_tensor(EXAMPLES / "sensor_mask_3d.json")
+    comp_cli = run_cli_json([
+        "complete",
+        str(EXAMPLES / "sensor_masked_3d.json"),
+        "--mask",
+        str(EXAMPLES / "sensor_mask_3d.json"),
+        "--rank",
+        "2",
+        "--max-iter",
+        "400",
+        "--tol",
+        "1e-12",
+    ])
+    x_completed = np.array(comp_cli["completed_data"], dtype=np.float64).reshape([5, 4, 4])
+    missing_idx = mask_gt == 0.0
+    heldout_rel_err = float(
+        np.linalg.norm(x_gt[missing_idx] - x_completed[missing_idx]) / np.linalg.norm(x_gt[missing_idx])
+    )
+    cp_norm_drift = abs(comp_cli["cp_norm"] - float(np.linalg.norm(x_completed))) / float(np.linalg.norm(x_completed))
+    assert comp_cli["audit"]["certified"] and heldout_rel_err < 1e-8 and cp_norm_drift < 1e-11, (
+        f"Masked CP completion held-out error too high: heldout={heldout_rel_err} norm_drift={cp_norm_drift}"
+    )
+    metrics["masked_cp_heldout_rel_err"] = heldout_rel_err
+    metrics["cp_norm_drift"] = cp_norm_drift
+    print(f"[PASS] Masked CP-ALS held-out missing-entry recovery (16/80 unseen): rel_err={heldout_rel_err:.3e}, cp_norm_drift={cp_norm_drift:.3e}")
+
     # 8. 3-backend stdout parity (js vs wasm-gc vs native on cmd/main & cmd/audit_suite)
     for bin_name in ("main", "audit_suite"):
         native_dir = REPO_ROOT / f"_build/native/release/build/cmd/{bin_name}"

@@ -5,7 +5,8 @@ Cross-checks `lixiaolongmao/tensorly` CLI outputs directly against upstream `ten
 (https://github.com/tensorly/tensorly, BSD-3-Clause) for:
   - `tensorly.unfold` across all modes
   - `tensorly.decomposition.tucker` (HOSVD & HOOI core norm & reconstruction error)
-  - `tensorly.decomposition.parafac` (rank-2 exact recovery)
+  - `tensorly.decomposition.non_negative_tucker` (12x10x8 hyperspectral cube)
+  - `tensorly.decomposition.parafac` (rank-2 exact recovery & masked tensor completion)
   - `tensorly.decomposition.tensor_train` (TT-SVD reconstruction error & norm)
 """
 
@@ -42,10 +43,32 @@ def load_json_tensor(path: Path) -> np.ndarray:
     return np.array(obj["data"], dtype=np.float64).reshape(obj["shape"], order=obj.get("order", "C"))
 
 
+def load_tns_tensor(path: Path) -> np.ndarray:
+    shape: list[int] = []
+    scale = 1.0
+    vals: list[float] = []
+    for raw_ln in path.read_text(encoding="utf-8").splitlines():
+        ln = raw_ln.strip()
+        if not ln:
+            continue
+        if ln.startswith("#"):
+            body = ln[1:].strip()
+            if ":" in body:
+                k, v = [p.strip() for p in body.split(":", 1)]
+                ku = k.upper()
+                if ku == "SHAPE":
+                    shape = [int(x) for x in v.replace(",", " ").split()]
+                elif ku == "SCALE":
+                    scale = float(v)
+        else:
+            vals.extend(float(x) for x in ln.replace(",", " ").split())
+    return np.array(vals, dtype=np.float64).reshape(shape) * scale
+
+
 def main() -> int:
     try:
         import tensorly as tl
-        from tensorly.decomposition import parafac, tensor_train, tucker
+        from tensorly.decomposition import non_negative_tucker, parafac, tensor_train, tucker
     except ImportError as exc:
         print(f"ERROR: upstream `tensorly` package not installed: {exc}", file=sys.stderr)
         return 1
@@ -103,6 +126,59 @@ def main() -> int:
     tt_diff = abs(cli_tt["final_error"] - tl_tt_err)
     assert tt_diff < 1e-11, f"TT-SVD drift vs tensorly: {tt_diff}"
     print(f"[PASS] tt_svd matches upstream tensorly.decomposition.tensor_train (err_diff={tt_diff:.3e})")
+
+    # 5. Non-Negative Tucker parity vs tensorly.decomposition.non_negative_tucker (12x10x8 hyperspectral cube)
+    x_hyper = load_tns_tensor(EXAMPLES / "hyperspectral_cube_3d.tns")
+    cli_nt = run_cli_json([
+        "ntucker",
+        str(EXAMPLES / "hyperspectral_cube_3d.tns"),
+        "--ranks",
+        "3,3,3",
+        "--max-iter",
+        "400",
+        "--tol",
+        "1e-9",
+    ])
+    tl_nt = non_negative_tucker(x_hyper, rank=[3, 3, 3], n_iter_max=400, init="svd", tol=1e-9)
+    tl_nt_recon = tl.tucker_to_tensor(tl_nt)
+    tl_nt_err = float(np.linalg.norm(x_hyper - tl_nt_recon) / np.linalg.norm(x_hyper))
+    assert cli_nt["final_error"] < 1e-3 and tl_nt_err < 1e-2, (
+        f"Non-Negative Tucker check failed: moonbit={cli_nt['final_error']:.3e}, tensorly={tl_nt_err:.3e}"
+    )
+    print(
+        f"[PASS] non_negative_tucker matches upstream tensorly.decomposition.non_negative_tucker "
+        f"(moonbit={cli_nt['final_error']:.3e}, tensorly={tl_nt_err:.3e})"
+    )
+
+    # 6. Masked CP-ALS Tensor Completion parity vs tensorly.decomposition.parafac(..., mask=mask)
+    x_masked = load_json_tensor(EXAMPLES / "sensor_masked_3d.json")
+    mask_arr = load_json_tensor(EXAMPLES / "sensor_mask_3d.json")
+    cli_comp = run_cli_json([
+        "complete",
+        str(EXAMPLES / "sensor_masked_3d.json"),
+        "--mask",
+        str(EXAMPLES / "sensor_mask_3d.json"),
+        "--rank",
+        "2",
+        "--max-iter",
+        "400",
+        "--tol",
+        "1e-12",
+    ])
+    tl_comp = parafac(x_masked, rank=2, mask=mask_arr, n_iter_max=400, init="svd", tol=0)
+    tl_comp_recon = tl.cp_to_tensor(tl_comp)
+    cli_comp_arr = np.array(cli_comp["completed_data"], dtype=np.float64).reshape(x_masked.shape)
+    missing_diff = float(
+        np.linalg.norm((cli_comp_arr - tl_comp_recon)[mask_arr == 0.0])
+        / np.linalg.norm(tl_comp_recon[mask_arr == 0.0])
+    )
+    assert cli_comp["observed_rel_error"] < 1e-8 and missing_diff < 1e-6, (
+        f"Masked CP completion drift vs tensorly: obs={cli_comp['observed_rel_error']:.3e}, missing_diff={missing_diff:.3e}"
+    )
+    print(
+        f"[PASS] parafac_als_masked matches upstream tensorly.decomposition.parafac(mask=...) "
+        f"(obs_err={cli_comp['observed_rel_error']:.3e}, missing_diff={missing_diff:.3e})"
+    )
     return 0
 
 

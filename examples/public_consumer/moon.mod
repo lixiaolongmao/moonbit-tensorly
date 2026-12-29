@@ -7,5 +7,5 @@ license = "Apache-2.0"
 preferred_target = "wasm-gc"
 
 import {
-  "lixiaolongmao/tensorly@0.1.0",
+  "lixiaolongmao/tensorly@0.2.0",
 }

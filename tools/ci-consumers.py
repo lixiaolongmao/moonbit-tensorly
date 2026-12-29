@@ -243,6 +243,86 @@ def main() -> int:
             r_dir.returncode == 2 and b"PARSE_ERROR" in r_dir.stderr and r_opt.returncode == 2 and b"INVALID_ARGUMENT" in r_opt.stderr,
         )
 
+        # 35. ntucker on fluorescence EEM passes with non-negative audit certified
+        r = run_cli(["ntucker", str(EXAMPLES / "fluorescence_eems_v.tns"), "--ranks", "3,3,3", "--max-iter", "350", "--tol", "1e-8"])
+        obj = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else {}
+        check(
+            "ntucker_fluorescence_eem",
+            r.returncode == 0
+            and obj.get("command") == "ntucker"
+            and obj.get("final_error", 1.0) < 1e-3
+            and obj.get("audit", {}).get("certified") is True,
+        )
+
+        # 36. ntucker rejects negative input tensor fail-closed exit 2
+        r = run_cli(["ntucker", str(EXAMPLES / "rank2_3d_exact.json"), "--ranks", "2,2,2"])
+        check("ntucker_rejects_negative_tensor_exit_2", r.returncode == 2 and b"INVALID_PARAMETER" in r.stderr)
+
+        # 37. complete (masked CP-ALS) recovers 20%-missing sensor_masked_3d tensor
+        r = run_cli([
+            "complete",
+            str(EXAMPLES / "sensor_masked_3d.json"),
+            "--mask",
+            str(EXAMPLES / "sensor_mask_3d.json"),
+            "--rank",
+            "2",
+            "--max-iter",
+            "400",
+            "--tol",
+            "1e-11",
+        ])
+        obj = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else {}
+        check(
+            "complete_masked_sensor_3d",
+            r.returncode == 0
+            and obj.get("command") == "complete"
+            and obj.get("observed_count") == 64
+            and obj.get("total_count") == 80
+            and obj.get("observed_rel_error", 1.0) < 1e-8
+            and obj.get("audit", {}).get("certified") is True,
+        )
+
+        # 38. complete rejects missing --mask flag exit 2
+        r = run_cli(["complete", str(EXAMPLES / "sensor_masked_3d.json"), "--rank", "2"])
+        check("complete_missing_mask_flag_exit_2", r.returncode == 2 and b"INVALID_ARGUMENT" in r.stderr)
+
+        # 39. complete rejects non-binary mask fail-closed exit 2
+        bad_mask_file = tmp / "bad_mask.json"
+        bad_mask_data = json.loads((EXAMPLES / "sensor_mask_3d.json").read_text(encoding="utf-8"))
+        bad_mask_data["data"][0] = 0.5
+        bad_mask_file.write_text(json.dumps(bad_mask_data), encoding="utf-8")
+        r = run_cli(["complete", str(EXAMPLES / "sensor_masked_3d.json"), "--mask", str(bad_mask_file), "--rank", "2"])
+        check("complete_non_binary_mask_exit_2", r.returncode == 2 and b"INVALID_PARAMETER" in r.stderr)
+
+        # 40. audit --method ntucker passes exit 0 and fails tight threshold exit 3
+        r_ok = run_cli(["audit", str(EXAMPLES / "fluorescence_eems_v.tns"), "--method", "ntucker", "--ranks", "3,3,3", "--max-error", "1e-2"])
+        r_fail = run_cli(["audit", str(EXAMPLES / "fluorescence_eems_v.tns"), "--method", "ntucker", "--ranks", "2,2,2", "--max-error", "1e-9"])
+        check("audit_ntucker_exit_0_and_3", r_ok.returncode == 0 and r_fail.returncode == 3)
+
+        # 41. hyperspectral_cube_3d.tns (12x10x8 = 960 elements, mV) info & >8x compression
+        r = run_cli(["tucker", str(EXAMPLES / "hyperspectral_cube_3d.tns"), "--ranks", "3,3,3", "--hooi", "--tol", "1e-12"])
+        obj = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else {}
+        check(
+            "hyperspectral_cube_tucker_compression",
+            r.returncode == 0
+            and obj.get("shape") == [12, 10, 8]
+            and obj.get("compression_ratio", 0.0) > 8.0
+            and obj.get("final_error", 1.0) < 1e-10
+            and obj.get("audit", {}).get("certified") is True,
+        )
+
+        # 42. Reject duplicate .tns directive fail-closed exit 2
+        r = run_cli(["info", "--stdin"], stdin_bytes=b"# SHAPE: 2\n# UNITS: V\n# UNITS: mV\n1, 2\n")
+        check("reject_duplicate_tns_directive_exit_2", r.returncode == 2 and b"PARSE_ERROR" in r.stderr)
+
+        # 43. Reject duplicate JSON object key fail-closed exit 2
+        r = run_cli(["info", "--stdin"], stdin_bytes=b'{"scale": 1.0, "scale": 2.0, "data": [1, 2]}')
+        check("reject_duplicate_json_key_exit_2", r.returncode == 2 and b"PARSE_ERROR" in r.stderr)
+
+        # 44. Reject conflicting JSON explicit shape vs nested data shape exit 2
+        r = run_cli(["info", "--stdin"], stdin_bytes=b'{"shape": [2, 3], "data": [[1, 2], [3, 4], [5, 6]]}')
+        check("reject_json_shape_conflict_exit_2", r.returncode == 2 and b"SHAPE_MISMATCH" in r.stderr)
+
     print(f"CLI_CONTRACT_SUMMARY: {passed}/{passed + failed} passed")
     return 0 if failed == 0 else 1
 

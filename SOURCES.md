@@ -1,7 +1,7 @@
 # Provenance, Licensing & Clean-Room Sources (`SOURCES.md`)
 
 This document provides a complete three-tier provenance ledger for every algorithm,
-test fixture, and verification reference in `moonbit-tensorly` (`lixiaolongmao/tensorly@0.1.0`).
+test fixture, and verification reference in `moonbit-tensorly` (`lixiaolongmao/tensorly@0.2.0`).
 
 ---
 
@@ -26,20 +26,23 @@ test fixture, and verification reference in `moonbit-tensorly` (`lixiaolongmao/t
 | `examples/spatiotemporal_4d.json` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic 4-way spatio-temporal sensor field ($4 \times 3 \times 3 \times 4$) for arbitrary $N$-D Tucker HOSVD/HOOI, TT-SVD, TT-Rounding, `tt_norm`, and `tt_inner` verification. |
 | `examples/sparse_coo_3d.tns` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic sparse coordinate (`# FORMAT: coo`) non-negative $5 \times 4 \times 3$ tensor testing COO parsing and non-negative tensor factorization. |
 | `examples/fortran_order_3d.tns` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic Fortran column-major (`# ORDER: F`) $3 \times 4 \times 2$ tensor verifying exact F-order to internal C-order reordering parity with NumPy. |
+| `examples/sensor_masked_3d.json` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic exact rank-2 $5 \times 4 \times 4$ sensor array (80 entries) with 20% (16/80) unobserved entries zeroed for masked CP-ALS completion (`complete`). |
+| `examples/sensor_mask_3d.json` | **Tier 1 — Original Synthetic** | Apache-2.0 | Exact binary observation mask (`1` = observed, `0` = missing; 64 observed / 16 missing) paired with `sensor_masked_3d.json`. |
+| `examples/hyperspectral_cube_3d.tns` | **Tier 1 — Original Synthetic** | Apache-2.0 | Synthetic $12 \times 10 \times 8$ (960 elements, `# UNITS: mV`, `# SCALE: 0.001`) non-negative 3-band hyperspectral/fluorescence cube demonstrating $> 8\times$ Tucker/NTucker compression. |
 
-*Tier 2 (Public Domain) and Tier 3 (Third-Party Licensed / Literature Re-Encoded) fixtures*: **None** — all 7 shipped fixtures are 100% original synthetic Apache-2.0 data generated mathematically from first principles, eliminating third-party fixture copyright ambiguity.
+*Tier 2 (Public Domain) and Tier 3 (Third-Party Licensed / Literature Re-Encoded) fixtures*: **None** — all 10 shipped fixtures are 100% original synthetic Apache-2.0 data generated mathematically from first principles, eliminating third-party fixture copyright ambiguity.
 
 ---
 
 ## 3. Clean-Room Algorithmic References (Peer-Reviewed Literature)
 
-All numerical kernels in `linalg.mbt`, `tensor.mbt`, `cp.mbt`, `tucker.mbt`, and `tt.mbt` are implemented from first principles in pure MoonBit based on standard mathematical literature:
+All numerical kernels in `linalg.mbt`, `tensor.mbt`, `tenalg.mbt`, `cp.mbt`, `tucker.mbt`, `ntucker.mbt`, and `tt.mbt` are implemented from first principles in pure MoonBit based on standard mathematical literature:
 
-1. **Multilinear Tensor Algebra & CP/PARAFAC ALS**: T. G. Kolda and B. W. Bader, *"Tensor Decompositions and Applications"*, SIAM Review, 51(3):455–500, 2009 (DOI: `10.1137/07070111X`).
-2. **Non-Negative CP via HALS (Hierarchical Alternating Least Squares)**: A. Cichocki and A.-H. Phan, *"Fast Local Algorithms for Large Scale Nonnegative Matrix and Tensor Factorizations"*, IEICE Transactions on Fundamentals, E92-A(3):708–721, 2009.
+1. **Multilinear Tensor Algebra & CP/PARAFAC ALS (incl. Missing-Data EM-ALS)**: T. G. Kolda and B. W. Bader, *"Tensor Decompositions and Applications"*, SIAM Review, 51(3):455–500, 2009 (DOI: `10.1137/07070111X`); E. Acar et al., *"Scalable Tensor Factorizations for Incomplete Data"*, Chemometrics and Intelligent Laboratory Systems, 106(1):41–56, 2011.
+2. **Non-Negative CP & Non-Negative Tucker (HALS + FISTA)**: A. Cichocki and A.-H. Phan, *"Fast Local Algorithms for Large Scale Nonnegative Matrix and Tensor Factorizations"*, IEICE Transactions on Fundamentals, E92-A(3):708–721, 2009; B. O'Donoghue and E. Candès, *"Adaptive Restart for Accelerated Gradient Schemes"*, Found. Comput. Math., 15:715–732, 2015.
 3. **Tucker HOSVD & HOOI**: L. De Lathauwer, B. De Moor, and J. Vandewalle, *"A Multilinear Singular Value Decomposition"* and *"On the Best Rank-(R1, R2, ..., RN) Approximation of Higher-Order Tensors"*, SIAM J. Matrix Anal. Appl., 21(4):1253–1278 & 1324–1342, 2000.
 4. **Tensor-Train (TT-SVD & Algorithm 2 TT-Rounding)**: I. V. Oseledets, *"Tensor-Train Decomposition"*, SIAM J. Sci. Comput., 33(5):2295–2317, 2011 (DOI: `10.1137/090752286`).
-5. **One-Sided Jacobi SVD & Householder QR**: G. H. Golub and C. F. Van Loan, *"Matrix Computations"* (4th ed.), Johns Hopkins University Press, 2013; M. R. Hestenes, *"Inversion of Matrices by Biorthogonalization and Related Results"*, J. SIAM, 6(1):51–90, 1958.
+5. **One-Sided Jacobi SVD, Householder QR & Hungarian Assignment**: G. H. Golub and C. F. Van Loan, *"Matrix Computations"* (4th ed.), Johns Hopkins University Press, 2013; M. R. Hestenes, J. SIAM, 6(1):51–90, 1958; H. W. Kuhn, *"The Hungarian Method for the Assignment Problem"*, Naval Research Logistics Quarterly, 2(1–2):83–97, 1955.
 6. **TensorLy Public API Design Reference**: J. Kossaifi, Y. Panagakis, A. Anandkumar, and M. Pantic, *"TensorLy: Tensor Learning in Python"*, JMLR, 20(26):1–6, 2019 (`https://github.com/tensorly/tensorly`, BSD-3-Clause).
 
 ---

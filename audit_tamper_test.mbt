@@ -300,3 +300,157 @@ test "audit_shape_mismatch_fail_closed" {
   assert_false(@tensorly.audit_tucker(wrong, tuck, 1.0).certified())
   assert_false(@tensorly.audit_tt(wrong, tt, 1.0).certified())
 }
+
+///|
+/// P0-5 Negative Control 7: subtle negative core entry in Non-Negative Tucker must be rejected
+/// even if the attacker updates `claimed_error` to match the exact residual.
+test "p0_5_negative_control_ntucker_negative_core_entry" {
+  let doc = match @tensorly.demo_fluorescence_document() {
+    Ok(d) => d
+    Err(e) => fail(e.message())
+  }
+  let x = doc.tensor()
+  let nt = match
+    @tensorly.non_negative_tucker(
+      x,
+      @tensorly.NonNegativeTuckerConfig::new([3, 3, 3])
+      .with_max_iter(300)
+      .with_tol(1.0e-8),
+    ) {
+    Ok(t) => t
+    Err(e) => fail(e.message())
+  }
+  let bad_core = match nt.core().with_value([0, 0, 0], -0.001) {
+    Ok(c) => c
+    Err(e) => fail(e.message())
+  }
+  let probe = match
+    @tensorly.TuckerTensor::from_parts(bad_core, nt.factors(), 0.0) {
+    Ok(t) => t
+    Err(e) => fail(e.message())
+  }
+  let recon = match @tensorly.tucker_to_tensor(probe) {
+    Ok(r) => r
+    Err(e) => fail(e.message())
+  }
+  let exact_err = match x.relative_error(recon) {
+    Ok(v) => v
+    Err(e) => fail(e.message())
+  }
+  let tampered = match
+    @tensorly.TuckerTensor::from_parts(bad_core, nt.factors(), exact_err) {
+    Ok(t) => t
+    Err(e) => fail(e.message())
+  }
+  let cert = @tensorly.audit_non_negative_tucker(x, tampered, 0.5)
+  assert_false(cert.certified())
+}
+
+///|
+/// P0-5 Negative Control 8: subtle negative factor entry in Non-Negative Tucker must be rejected
+/// even if the attacker updates `claimed_error` to match the exact residual.
+test "p0_5_negative_control_ntucker_negative_factor_entry" {
+  let doc = match @tensorly.demo_fluorescence_document() {
+    Ok(d) => d
+    Err(e) => fail(e.message())
+  }
+  let x = doc.tensor()
+  let nt = match
+    @tensorly.non_negative_tucker(
+      x,
+      @tensorly.NonNegativeTuckerConfig::new([3, 3, 3])
+      .with_max_iter(300)
+      .with_tol(1.0e-8),
+    ) {
+    Ok(t) => t
+    Err(e) => fail(e.message())
+  }
+  let factors = nt.factors()
+  factors[2] = match factors[2].with_value([1, 1], -0.002) {
+    Ok(m) => m
+    Err(e) => fail(e.message())
+  }
+  let probe = match
+    @tensorly.TuckerTensor::from_parts(nt.core(), factors, 0.0) {
+    Ok(t) => t
+    Err(e) => fail(e.message())
+  }
+  let recon = match @tensorly.tucker_to_tensor(probe) {
+    Ok(r) => r
+    Err(e) => fail(e.message())
+  }
+  let exact_err = match x.relative_error(recon) {
+    Ok(v) => v
+    Err(e) => fail(e.message())
+  }
+  let tampered = match
+    @tensorly.TuckerTensor::from_parts(nt.core(), factors, exact_err) {
+    Ok(t) => t
+    Err(e) => fail(e.message())
+  }
+  let cert = @tensorly.audit_non_negative_tucker(x, tampered, 0.5)
+  assert_false(cert.certified())
+}
+
+///|
+/// P0-5 Negative Control 9: forged observed error claim on Masked CP completion must fail closed.
+test "p0_5_negative_control_masked_cp_forged_error" {
+  let doc = match @tensorly.demo_fluorescence_document() {
+    Ok(d) => d
+    Err(e) => fail(e.message())
+  }
+  let x = doc.tensor()
+  let mask = match @tensorly.Tensor::ones(x.shape()) {
+    Ok(m) =>
+      match m.with_value([0, 0, 0], 0.0) {
+        Ok(m2) => m2
+        Err(e) => fail(e.message())
+      }
+    Err(e) => fail(e.message())
+  }
+  let cp = match
+    @tensorly.parafac_als_masked(
+      x,
+      mask,
+      @tensorly.CpConfig::new(1).with_max_iter(80),
+    ) {
+    Ok(c) => c
+    Err(e) => fail(e.message())
+  }
+  let forged = match
+    @tensorly.CpTensor::from_parts(cp.weights(), cp.factors(), 0.0) {
+    Ok(c) => c
+    Err(e) => fail(e.message())
+  }
+  let cert = @tensorly.audit_cp_masked(x, mask, forged, 1.0)
+  assert_false(cert.certified())
+  assert_true(cert.error_discrepancy() > 1.0e-3)
+}
+
+///|
+/// P0-5 Negative Control 10: tampered non-binary mask in `audit_cp_masked` must fail closed.
+test "p0_5_negative_control_masked_cp_non_binary_mask" {
+  let doc = match @tensorly.demo_fluorescence_document() {
+    Ok(d) => d
+    Err(e) => fail(e.message())
+  }
+  let x = doc.tensor()
+  let mask = match @tensorly.Tensor::ones(x.shape()) {
+    Ok(m) => m
+    Err(e) => fail(e.message())
+  }
+  let cp = match
+    @tensorly.parafac_als_masked(
+      x,
+      mask,
+      @tensorly.CpConfig::new(3).with_max_iter(250).with_tol(1.0e-10),
+    ) {
+    Ok(c) => c
+    Err(e) => fail(e.message())
+  }
+  let bad_mask = match mask.with_value([1, 1, 1], 0.5) {
+    Ok(m) => m
+    Err(e) => fail(e.message())
+  }
+  assert_false(@tensorly.audit_cp_masked(x, bad_mask, cp, 1.0).certified())
+}

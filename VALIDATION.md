@@ -1,13 +1,13 @@
 # Verification, Numerical Accuracy & Benchmark Report (`VALIDATION.md`)
 
 All measurements in this report were captured on **`moonc v1.0.0-rc3+59b6157b9`** (`moon 0.1.20261218`),
-Node.js `v24.18.0`, Python `3.13.9`, NumPy `2.5.1`, and SciPy `1.18.1`.
+Node.js `v24.18.0`, Python `3.13.9`, NumPy `2.5.1`, and SciPy `1.18.1` for `lixiaolongmao/tensorly@0.2.0`.
 
 ---
 
 ## 1. Independent Numerical Oracle Parity (`verification/verify_oracle.py`)
 
-Every decomposition, unfolding, singular value spectrum, and invariance property is verified against an independent Python 3 + NumPy/SciPy implementation (never relying solely on internal algebraic self-consistency):
+Every decomposition, unfolding, singular value spectrum, masked completion, and invariance property is verified against an independent Python 3 + NumPy/SciPy implementation (never relying solely on internal algebraic self-consistency):
 
 | Verification Check | Fixture / Workload | Independent Oracle | Measured Error / Drift | Gate Threshold | Status |
 |---|---|---|---|---|---|
@@ -17,26 +17,28 @@ Every decomposition, unfolding, singular value spectrum, and invariance property
 | 4-D Tucker HOOI core norm | `spatiotemporal_4d.json`, ranks `[2,2,2,2]` | Independent Python HOOI | **`4.476e-13`** | `< 1.0e-10` | PASS |
 | CP-ALS rank-2 exact recovery | `rank2_3d_exact.json`, `R=2` | NumPy `einsum` reconstruction | **`1.149e-12`** (rel Frob) | `< 1.0e-10` | PASS |
 | Non-Negative CP (HALS) EEM recovery | `fluorescence_eems_v.tns`, `R=3` | NumPy `einsum` + min >= 0 | **`8.504e-11`** (rel Frob) | `< 1.0e-6` | PASS |
+| Non-Negative Tucker (HALS+FISTA) 12×10×8 cube | `hyperspectral_cube_3d.tns`, `[3,3,3]` | NumPy `einsum` + `>= 0` + `tucker_norm` | **`2.204e-04`** / **`1.255e-13`** norm | `< 1.0e-3` / `< 1e-11` | PASS |
+| Masked CP-ALS held-out missing recovery (16/80 unseen) | `sensor_masked_3d.json` + `sensor_mask_3d.json` | Held-out ground truth + `cp_norm` | **`1.780e-12`** / **`2.886e-14`** norm | `< 1.0e-8` / `< 1e-11` | PASS |
 | 4-D TT-SVD error parity | `spatiotemporal_4d.json`, `[1,2,3,2,1]` | Python Oseledets TT-SVD | **`2.072e-13`** (err drift) | `< 1.0e-11` | PASS |
 | 4-D TT-SVD core-level `tt_norm` parity | `spatiotemporal_4d.json`, `[1,2,3,2,1]` | Dense NumPy Frobenius norm | **`4.743e-13`** (norm drift) | `< 1.0e-11` | PASS |
-| Physical unit-scaling invariance (`V` vs `mV`) | `fluorescence_eems_v.tns` vs `_mv.tns` | `diff` in physical space | **`2.198e-16`** (rel Frob) | `< 1.0e-13` | PASS |
+| Physical unit-scaling invariance (`V` vs `mV`) | `fluorescence_eems_v.tns` vs `_mv.tns` | `diff` in physical space | **`7.918e-17`** (rel Frob) | `< 1.0e-13` | PASS |
 | Vendor encoding invariance (UTF-8 vs UTF-16 LE BOM + CRLF) | `fluorescence_eems_v.tns` vs `_utf16le.tns` | Pure-MoonBit `parse_tensor_bytes` | **`0.000e+00`** (exact) | `< 1.0e-15` | PASS |
 | Fortran `ORDER: F` to C-order parity | `fortran_order_3d.tns` (`3x4x2`) | NumPy `reshape(..., order="F")` | **`0.000e+00`** (max abs) | `< 1.0e-12` | PASS |
 | Verbatim OSI Apache-2.0 `LICENSE` | `LICENSE` (11,358 B, LF) | SHA-256 `cfc7749b...` | Exact match | Exact match | PASS |
 
-In addition, `verification/verify_tensorly.py` cross-checks `unfold`, `tucker`, `parafac`, and `tensor_train` directly against the upstream Python `tensorly` package in GitHub Actions CI (syntax-verified locally via `python -m py_compile`).
+In addition, `verification/verify_tensorly.py` cross-checks `unfold`, `tucker`, `non_negative_tucker`, `parafac`, `parafac(..., mask=mask)`, and `tensor_train` directly against the upstream Python `tensorly` package in GitHub Actions CI.
 
 ---
 
 ## 2. Three-Backend Parity & Test Suite Matrix
 
-All tests execute with `--deny-warn` and zero compiler warnings across all three MoonBit targets:
+All tests execute with `--deny-warn` and zero compiler warnings across all three MoonBit targets, using pure IEEE-754 arithmetic (no `@math.pow` in numerical kernels or parsers) for bit-exact Linux/Windows cross-backend reproducibility:
 
 | Target | `moon check --deny-warn` | `moon test --deny-warn` | `moon build --release --deny-warn` | `cmd/main` & `cmd/audit_suite` Parity | `examples/public_consumer` |
 |---|---|---|---|---|---|
-| **`js`** | PASS (0 warnings) | **77 / 77 PASS** (incl. 6 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
-| **`wasm-gc`** | PASS (0 warnings) | **77 / 77 PASS** (incl. 6 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
-| **`native`** | PASS (0 warnings) | **77 / 77 PASS** (incl. 6 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`js`** | PASS (0 warnings) | **94 / 94 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`wasm-gc`** | PASS (0 warnings) | **94 / 94 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`native`** | PASS (0 warnings) | **94 / 94 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
 
 ---
 
@@ -46,16 +48,16 @@ All tests execute with `--deny-warn` and zero compiler warnings across all three
 
 | Workload | Native Median (ms) | Native Min–Max (ms) | Wasm-GC Median (ms) | Wasm-GC Min–Max (ms) | JS / Node Median (ms) | JS / Node Min–Max (ms) |
 |---|---:|---|---:|---|---:|---|
-| `cmd/main` (CP-ALS + Non-Negative CP + Tucker HOOI + TT-SVD + TT-Round + Audits) | **16.70** | 15.07–18.66 | **36.58** | 33.81–39.28 | **81.34** | 77.93–82.34 |
-| `cmd/audit_suite` (Positive Audits + Tamper Controls + UTF-16LE Round-Trip) | **13.78** | 13.24–14.81 | **35.05** | 34.54–38.17 | **83.32** | 79.24–90.27 |
+| `cmd/main` (CP-ALS + NCP + Tucker HOOI + Non-Negative Tucker HALS+FISTA + TT-SVD + TT-Round + Audits) | **64.58** | 64.20–67.01 | **67.10** | 65.76–67.38 | **150.54** | 135.89–156.11 |
+| `cmd/audit_suite` (Positive Audits + Tamper Controls + NTucker Audit + UTF-16LE Round-Trip) | **65.34** | 64.67–66.00 | **68.56** | 66.62–69.78 | **140.88** | 138.47–142.33 |
 
-*(Timings include full OS process startup + runtime startup + numerical computation.)*
+*(Timings include full OS process startup + runtime startup + numerical computation across all 5 decomposition families.)*
 
 ---
 
 ## 4. P0-5 Independent Audit & Negative-Control Tamper Detection (`audit_tamper_test.mbt`)
 
-To eliminate self-consistent audit illusions, `audit_cp`, `audit_tucker`, and `audit_tt` never trust cached error claims: they independently reconstruct dense tensors and recompute residuals, factor orthogonality, Parseval/Pythagorean projection energy conservation, non-negativity, and TT core-vs-dense norm parity. Six dedicated negative-control tests prove subtle tampering fails closed (`certified == false`):
+To eliminate self-consistent audit illusions, `audit_cp`, `audit_cp_masked`, `audit_tucker`, `audit_non_negative_tucker`, and `audit_tt` never trust cached error claims: they independently reconstruct dense tensors and recompute residuals, compressed-vs-dense norm parity (`cp_norm` / `tucker_norm` / `tt_norm`), factor orthogonality, Parseval/Pythagorean projection energy conservation, binary mask integrity, and non-negativity. Ten dedicated negative-control tests prove subtle tampering fails closed (`certified == false`):
 
 | # | Test Name (`audit_tamper_test.mbt`) | Tamper Injection | Caught By Invariant | Result |
 |---|---|---|---|---|
@@ -65,12 +67,16 @@ To eliminate self-consistent audit illusions, `audit_cp`, `audit_tucker`, and `a
 | 4 | `p0_5_negative_control_tucker_core_tamper` | Scale Tucker core by `1.015` **and** update `claimed_error` to exact residual | `pythagorean_energy_conservation` (`defect > 1e-3`) | REJECTED (`certified=false`) |
 | 5 | `p0_5_negative_control_tucker_non_orthogonal_factor` | Perturb `U_0[0,0] += 0.01` **and** update `claimed_error` to exact residual | `factor_orthogonality` (`||U^T U - I||_F > 1e-3`) | REJECTED (`certified=false`) |
 | 6 | `p0_5_negative_control_tt_core_tamper_and_forged_error` | Perturb TT core 1 entry `+= 0.05` while preserving original `claimed_error` | `error_claim_consistency` (`disc > 1e-4`) | REJECTED (`certified=false`) |
+| 7 | `p0_5_negative_control_ntucker_negative_core_entry` | Set single NTucker core entry to `-0.001` **and** update `claimed_error` to exact residual | `core_non_negativity` (`min_core < -1e-12`) | REJECTED (`certified=false`) |
+| 8 | `p0_5_negative_control_ntucker_negative_factor_entry` | Set single NTucker factor entry to `-0.002` **and** update `claimed_error` to exact residual | `factor_non_negativity` (`min_factor < -1e-12`) | REJECTED (`certified=false`) |
+| 9 | `p0_5_negative_control_masked_cp_forged_error` | Forge `claimed_error = 0.0` on incomplete rank-1 masked CP completion | `error_claim_consistency` (`disc > 1e-3`) | REJECTED (`certified=false`) |
+| 10 | `p0_5_negative_control_masked_cp_non_binary_mask` | Pass non-binary mask entry `0.5` into `audit_cp_masked` | `mask_valid` (strict binary `{0, 1}`) | REJECTED (`certified=false`) |
 
 ---
 
 ## 5. CLI Contract, Encoding & Package Mutant Gates
 
-- **CLI Contract Suite (`tools/ci-consumers.py`)**: **34 / 34 PASS** across all 11 subcommands (`info`, `unfold`, `cp`, `ncp`, `tucker`, `tt`, `tt-round`, `audit`, `diff`, `render-svg`, `render-html`), verifying exit codes `0`/`2`/`3`, `--stdin`, `--out`, `--exclusive` atomic write collision rejection, 16 MiB size cap, UTF-8/UTF-8 BOM/UTF-16 LE BOM/UTF-16 BE BOM acceptance, overlong UTF-8/NUL/odd-length UTF-16 rejection, non-ASCII/space paths, and cross-CWD invocation.
+- **CLI Contract Suite (`tools/ci-consumers.py`)**: **44 / 44 PASS** across all 13 subcommands (`info`, `unfold`, `cp`, `ncp`, `tucker`, `ntucker`, `complete`, `tt`, `tt-round`, `audit`, `diff`, `render-svg`, `render-html`), verifying exit codes `0`/`2`/`3`, `--stdin`, `--mask`, `--out`, `--exclusive` atomic write collision rejection, 16 MiB size cap, duplicate `.tns` directive / duplicate JSON key / conflicting JSON `shape`-vs-nested-`data` rejection, UTF-8/UTF-8 BOM/UTF-16 LE BOM/UTF-16 BE BOM acceptance, overlong UTF-8/NUL/odd-length UTF-16 rejection, non-ASCII/space paths, and cross-CWD invocation.
 - **Package Integrity & Adversarial Mutant Gate (`tools/ci-package.py`)**: Real `moon package` archive PASS (all 8 required compliance/docs/bench artifacts present, verbatim Apache-2.0 SHA-256 verified, zero `.git`/`_build`/`verification` leakage); **9 / 9 adversarial ZIP mutants rejected**.
 - **Static Safety Audit (all non-test `.mbt` files)**: **0** `.unwrap()`, **0** `panic()`, **0** `abort()`, **0** `todo()`, **0** `Err(_) => ()`, **0** `_ => ()`.
 
@@ -78,7 +84,7 @@ To eliminate self-consistent audit illusions, `audit_cp`, `audit_tucker`, and `a
 
 ## 6. Out-of-Spec Non-Goals (Explicit Boundary)
 
-The following capabilities lie outside the core pure-MoonBit dense multilinear decomposition scope of `v0.1.0` and are intentionally excluded rather than silently stubbed:
+The following capabilities lie outside the core pure-MoonBit dense multilinear decomposition scope of `v0.2.0` and are intentionally excluded rather than silently stubbed:
 
 - GPU / CUDA / PyTorch / JAX / CuPy autograd backend dispatch (this package is a zero-FFI pure-MoonBit numerical core running natively across JS, Wasm-GC, and Native).
 - Native compressed sparse storage kernels (CSF/HiCOO) for billion-entry sparse tensors (`# FORMAT: coo` currently validates and materializes into bounded dense tensors within `max_tensor_elements`).

@@ -38,6 +38,22 @@ fn main {
                                       let c_ncp = @tensorly.audit_cp(x, ncp, 1.0e-5, true)
                                       let c_tuck = @tensorly.audit_tucker(x, tuck, 1.0e-10)
                                       let c_tt = @tensorly.audit_tt(x, tt, 1.0e-10)
+                                      let ntuck_ok = match
+                                        @tensorly.non_negative_tucker(
+                                          x,
+                                          @tensorly.NonNegativeTuckerConfig::new([2, 2, 2])
+                                          .with_max_iter(250)
+                                          .with_tol(1.0e-8),
+                                        ) {
+                                        Ok(nt) =>
+                                          @tensorly.audit_non_negative_tucker(x, nt, 1.0e-2).certified()
+                                        Err(_) => false
+                                      }
+                                      let cong_ok = match
+                                        @tensorly.congruence_coefficient(cp.factors(), cp.factors()) {
+                                        Ok((score, _)) => (score - 1.0).abs() < 1.0e-12
+                                        Err(_) => false
+                                      }
                                       let svg = @tensorly.render_decomposition_svg(
                                         doc, spectra, cp, c_cp, tuck, c_tuck, tt, c_tt,
                                       )
@@ -46,6 +62,8 @@ fn main {
                                         c_ncp.certified() &&
                                         c_tuck.certified() &&
                                         c_tt.certified() &&
+                                        ntuck_ok &&
+                                        cong_ok &&
                                         ttr.final_error() < 1.0e-12 &&
                                         svg.has_prefix("<svg ")
                                       println(

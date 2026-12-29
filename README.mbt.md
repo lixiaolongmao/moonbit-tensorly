@@ -147,3 +147,74 @@ test "doc_utf16le_and_unit_scaling" {
   assert_true(drift < 1.0e-14)
 }
 ```
+
+## 7. Non-Negative Tucker Decomposition and Core-Space Norm Audit
+
+```mbt check
+///|
+test "doc_non_negative_tucker" {
+  let doc = match @tensorly.demo_fluorescence_document() {
+    Ok(d) => d
+    Err(e) => fail(e.message())
+  }
+  let x = doc.tensor()
+  let ntuck = match
+    @tensorly.non_negative_tucker(
+      x,
+      @tensorly.NonNegativeTuckerConfig::new([3, 3, 3])
+      .with_max_iter(350)
+      .with_tol(1.0e-8),
+    ) {
+    Ok(t) => t
+    Err(e) => fail(e.message())
+  }
+  let cert = @tensorly.audit_non_negative_tucker(x, ntuck, 1.0e-3)
+  assert_true(cert.certified())
+}
+```
+
+## 8. Masked Tensor Completion, `tensordot`, and Factor Congruence Coefficient
+
+```mbt check
+///|
+test "doc_masked_completion_tensordot_congruence" {
+  let a = match @tensorly.Tensor::matrix(2, 2, [1.0, 2.0, 3.0, 4.0]) {
+    Ok(m) => m
+    Err(e) => fail(e.message())
+  }
+  let td = match @tensorly.tensordot(a, a, [1], [0]) {
+    Ok(m) => m
+    Err(e) => fail(e.message())
+  }
+  assert_eq(td.shape(), [2, 2])
+  let doc = match @tensorly.demo_fluorescence_document() {
+    Ok(d) => d
+    Err(e) => fail(e.message())
+  }
+  let x = doc.tensor()
+  let mask = match @tensorly.Tensor::ones(x.shape()) {
+    Ok(m) =>
+      match m.with_value([0, 0, 0], 0.0) {
+        Ok(m2) => m2
+        Err(e) => fail(e.message())
+      }
+    Err(e) => fail(e.message())
+  }
+  let completed = match
+    @tensorly.parafac_als_masked(
+      x,
+      mask,
+      @tensorly.CpConfig::new(3).with_max_iter(250).with_tol(1.0e-10),
+    ) {
+    Ok(c) => c
+    Err(e) => fail(e.message())
+  }
+  assert_true(@tensorly.audit_cp_masked(x, mask, completed, 1.0e-6).certified())
+  let (score, _) = match
+    @tensorly.congruence_coefficient(completed.factors(), completed.factors()) {
+    Ok(v) => v
+    Err(e) => fail(e.message())
+  }
+  assert_true((score - 1.0).abs() < 1.0e-12)
+}
+```
