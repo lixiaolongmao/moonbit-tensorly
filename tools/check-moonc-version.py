@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enforce minimum MoonBit compiler floor (moonc >= 1.0.0-rc1)."""
+"""Enforce minimum MoonBit compiler floor (moonc >= 1.0.0-rc3)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 
-MIN_VERSION = (1, 0, 0, 0, 1)  # 1.0.0-rc1 (prerelease_flag=0 < final=1)
+MIN_VERSION = (1, 0, 0, 0, 3)  # 1.0.0-rc3 (prerelease_flag=0 < final=1)
 
 
 def parse_moonc_version(text: str) -> tuple[int, int, int, int, int]:
@@ -37,7 +37,7 @@ def main() -> int:
         return 1
     if ver < MIN_VERSION:
         print(
-            f"FAIL: moonc version too old: {out} (requires >= 1.0.0-rc1)",
+            f"FAIL: moonc version too old: {out} (requires >= 1.0.0-rc3)",
             file=sys.stderr,
         )
         return 1

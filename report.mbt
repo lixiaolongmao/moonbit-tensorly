@@ -857,7 +857,7 @@ pub fn render_audit_html(
   }
   buf.write_string("</tbody></table>\n")
   buf.write_string(
-    "<footer>Generated offline by lixiaolongmao/tensorly@0.2.2 (schema: " +
+    "<footer>Generated offline by lixiaolongmao/tensorly@0.2.3 (schema: " +
     json_schema_version +
     ", zero external assets).</footer>\n",
   )

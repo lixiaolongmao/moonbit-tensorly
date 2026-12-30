@@ -4,8 +4,8 @@
 - 项目名称：moonbit-tensorly：纯 MoonBit 多维张量分解与多重线性代数库（`lixiaolongmao/tensorly`）
 - 参赛者：lixiaolongmao
 - 联系方式：https://github.com/lixiaolongmao/moonbit-tensorly
-- GitHub 仓库链接：https://github.com/lixiaolongmao/moonbit-tensorly（含 26 个有效 commits；GitHub Actions CI Run 52668329188 全绿）
-- mooncakes.io 在线包：https://mooncakes.io/docs/lixiaolongmao/tensorly（`moon add lixiaolongmao/tensorly@0.2.2`，已实测在线安装）
+- GitHub 仓库链接：https://github.com/lixiaolongmao/moonbit-tensorly（含 27 个有效 commits；GitHub Actions CI Run 52668719196 全绿）
+- mooncakes.io 在线包：https://mooncakes.io/docs/lixiaolongmao/tensorly（`moon add lixiaolongmao/tensorly@0.2.3`，已实测在线安装）
 - 项目方向：MoonBit 科学计算基础库 / 多重线性代数基础设施
 - 是否为移植项目：是（洁净室移植自 TensorLy，BSD-3-Clause）
 
@@ -19,15 +19,15 @@
 ## 预期使用场景
 1. **浏览器 Wasm-GC 端侧光谱与高光谱分解**：工程师导入荧光 EEM 或 12×10×8 高光谱立方体（含 UTF-16 LE BOM 及 `V`/`mV` 单位），调用 `parse_tensor_bytes`、`non_negative_parafac`、`non_negative_tucker`、`congruence_coefficient` 与 `render_decomposition_svg` 完成组分分解与审计。
 2. **CLI 批处理、缺失传感补全与 CI 门禁**：团队通过 `tools/tensorly.cjs` 执行 `cp`/`ncp`/`tucker`/`ntucker`/`complete`/`tt`/`tt-round` 压缩补全与 `audit`/`diff` 门禁，借助退出码（`0`/`2`/`3`）和 `--out --exclusive` 原子写接入 CI。
-3. **上游基础库集成**：模型压缩或降阶应用通过 `moon add lixiaolongmao/tensorly@0.2.2` 复用 `tensordot`、五大分解族、免展开 `cp_norm`/`tucker_norm`/`tt_norm` 及独立审计证书（见 `examples/public_consumer`）。
+3. **上游基础库集成**：模型压缩或降阶应用通过 `moon add lixiaolongmao/tensorly@0.2.3` 复用 `tensordot`、五大分解族、免展开 `cp_norm`/`tucker_norm`/`tt_norm` 及独立审计证书（见 `examples/public_consumer`）。
 
 ## 核心功能范围
 - 多重线代核：`Tensor::from_array`、`unfold`/`fold`、`mode_dot`/`multi_mode_dot`、`tensordot`、`outer_product`、`kronecker`、`khatri_rao`、`mttkrp`、`qr_thin`、`svd_thin`、`truncated_svd`、`sym_eigen`、`solve_linear`、`solve_regularized_or_pinv`；
 - 五大分解族与压缩空间算子：`parafac_als`、`parafac_als_masked`（缺失值补全）、`non_negative_parafac`（HALS）、`cp_sort_components`、`cp_norm`/`cp_inner`/`cp_mode_dot`、`congruence_coefficient`；`hosvd`、`tucker_hooi`、`tucker_energy_ranks`、`non_negative_tucker`（HALS+FISTA）、`tucker_norm`/`tucker_inner`/`tucker_mode_dot`；`tt_svd`、`tt_round`、`tt_norm`/`tt_inner`/`tt_add`；
 - Fail-closed I/O：`parse_tensor_bytes`（16 MiB 上限，支持 UTF-8/BOM、UTF-16 LE/BE BOM，拒非法编码与 NUL）及 `.tns`/RFC 8259 `.json` 解析（拒重复指令/键/形状冲突，往返规范化 SI 单位）；
 - 审计与交付：五类独立审计 `audit_cp`/`audit_cp_masked`/`audit_tucker`/`audit_non_negative_tucker`/`audit_tt`（10 项篡改负控）、离线 SVG/HTML5、`cmd/` 4 程序、10 夹具、`tools/tensorly.cjs`（13 子命令、44 项 CLI 测试）；
-- 验证质量：97 项单测（含 8 个 `README.mbt.md` 示例、1D/2D/4D/5D 覆盖）三后端 `--deny-warn` 全过，10/10 变异包拒绝；独立 `verification/verify_oracle.py`（核心 `< 1e-10`～`< 1e-13`、缺失补全 `1.78e-12`、单位漂移 `7.92e-17`、三后端一致）与 CI 上游 `verification/verify_tensorly.py`（CP/NCP 因子同余 `1.000000`）；
-- 非目标边界：v0.2.2 不含 GPU 自动微分、十亿级稀疏 CSF 存储核或桌面 GUI；详见 `VALIDATION.md` 与 `SOURCES.md`。
+- 验证质量：在 `moonc >= 1.0.0-rc3` 下 97 项单测（含 8 个 `README.mbt.md` 示例、1D/2D/4D/5D 覆盖）三后端 debug 与 `--release` 双模式 `--deny-warn` 全过，10/10 变异包拒绝；独立 `verification/verify_oracle.py`（核心 `< 1e-10`～`< 1e-13`、缺失补全 `1.78e-12`、单位漂移 `7.92e-17`、三后端一致）与 CI 上游 `verification/verify_tensorly.py`（CP/NCP 因子同余 `1.000000`）；
+- 非目标边界：v0.2.3 不含 GPU 自动微分、十亿级稀疏 CSF 存储核或桌面 GUI；详见 `VALIDATION.md` 与 `SOURCES.md`。
 
 ## 移植或参考说明
 - 原项目名称：TensorLy（https://github.com/tensorly/tensorly，BSD-3-Clause）

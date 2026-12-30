@@ -1,7 +1,7 @@
 # Verification, Numerical Accuracy & Benchmark Report (`VALIDATION.md`)
 
-All measurements in this report were captured on **`moonc v1.0.0-rc3+59b6157b9`** (`moon 0.1.20261218`),
-Node.js `v24.18.0`, Python `3.13.9`, NumPy `2.5.1`, and SciPy `1.18.1` for `lixiaolongmao/tensorly@0.2.2`.
+All measurements in this report were captured on **`moonc v1.0.0-rc3+59b6157b9`** (`moonc >= 1.0.0-rc3`, `moon 0.1.20261218`),
+Node.js `v24.18.0`, Python `3.13.9`, NumPy `2.5.1`, and SciPy `1.18.1` for `lixiaolongmao/tensorly@0.2.3`.
 
 ---
 
@@ -34,11 +34,11 @@ In addition, `verification/verify_tensorly.py` cross-checks `unfold`, `tucker`, 
 
 All tests execute with `--deny-warn` and zero compiler warnings across all three MoonBit targets, using pure IEEE-754 arithmetic (zero `@math.` transcendental imports across the entire library) for bit-exact Linux/Windows cross-backend reproducibility:
 
-| Target | `moon check --deny-warn` | `moon test --deny-warn` | `moon build --release --deny-warn` | `cmd/main` & `cmd/audit_suite` Parity | `examples/public_consumer` |
+| Target | `moon check --deny-warn` | `moon test` (debug & `--release`, `--deny-warn`) | `moon build --release --deny-warn` | `cmd/main` & `cmd/audit_suite` Parity | `examples/public_consumer` |
 |---|---|---|---|---|---|
-| **`js`** | PASS (0 warnings) | **97 / 97 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
-| **`wasm-gc`** | PASS (0 warnings) | **97 / 97 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
-| **`native`** | PASS (0 warnings) | **97 / 97 PASS** (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`js`** | PASS (0 warnings) | **97 / 97 PASS** ×2 (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`wasm-gc`** | PASS (0 warnings) | **97 / 97 PASS** ×2 (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
+| **`native`** | PASS (0 warnings) | **97 / 97 PASS** ×2 (incl. 8 `README.mbt.md` doc-tests) | PASS | Byte-identical stdout | PASS (`PUBLIC_CONSUMER_OK=true`) |
 
 ---
 
@@ -84,7 +84,7 @@ To eliminate self-consistent audit illusions, `audit_cp`, `audit_cp_masked`, `au
 
 ## 6. Out-of-Spec Non-Goals (Explicit Boundary)
 
-The following capabilities lie outside the core pure-MoonBit dense multilinear decomposition scope of `v0.2.2` and are intentionally excluded rather than silently stubbed:
+The following capabilities lie outside the core pure-MoonBit dense multilinear decomposition scope of `v0.2.3` and are intentionally excluded rather than silently stubbed:
 
 - GPU / CUDA / PyTorch / JAX / CuPy autograd backend dispatch (this package is a zero-FFI pure-MoonBit numerical core running natively across JS, Wasm-GC, and Native).
 - Native compressed sparse storage kernels (CSF/HiCOO) for billion-entry sparse tensors (`# FORMAT: coo` currently validates and materializes into bounded dense tensors within `max_tensor_elements`).

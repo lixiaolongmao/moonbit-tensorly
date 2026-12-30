@@ -30,7 +30,7 @@ jobs:
       - name: Install Python verification dependencies
         run: python3 -m pip install --upgrade numpy scipy tensorly
 
-      - name: 1. Enforce moonc >= 1.0.0-rc1 compiler floor
+      - name: 1. Enforce moonc >= 1.0.0-rc3 compiler floor
         run: |
           moon version --all
           python3 tools/check-moonc-version.py
@@ -46,11 +46,14 @@ jobs:
       - name: 4. Type-check all targets with --deny-warn
         run: moon check --target all --deny-warn
 
-      - name: 5. Run full 3-backend test suite (including README.mbt.md doc-tests)
+      - name: 5. Run full 3-backend debug & --release test suites (including README.mbt.md doc-tests)
         run: |
           moon test --target js --deny-warn
           moon test --target wasm-gc --deny-warn
           moon test --target native --deny-warn
+          moon test --target js --release --deny-warn
+          moon test --target wasm-gc --release --deny-warn
+          moon test --target native --release --deny-warn
 
       - name: 6. Build 3-backend Release artifacts with --deny-warn
         run: |

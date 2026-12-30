@@ -1,8 +1,30 @@
 # moonbit-tensorly (`lixiaolongmao/tensorly`)
 
-**Clean-room pure MoonBit multi-way tensor decomposition & multilinear algebra library** inspired by [TensorLy](https://github.com/tensorly/tensorly) (BSD-3-Clause), engineered for zero-dependency execution across **`js`**, **`wasm-gc`**, and **`native`** on MoonBit 1.0 (`moonc >= 1.0.0-rc1`, verified on `moonc v1.0.0-rc3+59b6157b9`).
+**Clean-room pure MoonBit multi-way tensor decomposition & multilinear algebra library** inspired by [TensorLy](https://github.com/tensorly/tensorly) (BSD-3-Clause), engineered for zero-dependency execution across **`js`**, **`wasm-gc`**, and **`native`** on MoonBit 1.0 (**`moonc >= 1.0.0-rc3`**, verified on `moonc v1.0.0-rc3+59b6157b9`).
+
+> **Install & Live Package**: [`lixiaolongmao/tensorly@0.2.3`](https://mooncakes.io/docs/lixiaolongmao/tensorly) on `mooncakes.io` · GitHub Actions [CI Run 52668719196](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52668719196) (`js` / `wasm-gc` / `native` debug + `--release` `--deny-warn`) · Verbatim OSI **Apache-2.0**
+
+```bash
+moon add lixiaolongmao/tensorly@0.2.3
+```
 
 `lixiaolongmao/tensorly` provides arbitrary-order N-D dense tensors, exact TensorLy C-order mode unfolding/folding, `mode_dot`, general multi-axis `tensordot` & `outer_product`, pure-MoonBit high-precision numerical linear algebra (QR-preconditioned One-Sided Hestenes-Jacobi SVD, Householder QR, symmetric Jacobi eigensolver, pivoted linear solver with SVD pseudoinverse fallback, pure IEEE-754 `nth_root` for bit-exact cross-backend parity), **CP / PARAFAC ALS**, **Masked CP-ALS Tensor Completion**, **Non-Negative CP (HALS)**, **Tucker HOSVD & HOOI**, **Non-Negative Tucker (HALS + Adaptive-Restart FISTA)**, **Tensor-Train (TT-SVD, Oseledets TT-Rounding)**, compressed-space algebra (`cp_norm`/`cp_inner`/`cp_mode_dot`, `tucker_norm`/`tucker_inner`/`tucker_mode_dot`, `tt_norm`/`tt_inner`/`tt_add`), exact Hungarian-matched **Tucker Congruence Coefficient**, fail-closed UTF-8/UTF-16 byte parsing with physical unit-scaling invariance, independent audit certificates, and offline SVG/HTML5 reporting.
+
+---
+
+## Feature Matrix
+
+| Capability | MoonBit Public API | CLI Subcommand | Verification & Oracle |
+|---|---|---|---|
+| **N-D Multilinear Core & Contractions** | `Tensor`, `unfold`/`fold`, `mode_dot`, `tensordot`, `outer_product`, `kronecker`, `khatri_rao`, `mttkrp` | `info`, `unfold` | `0.000e+00` vs NumPy & `tensorly.unfold` |
+| **Pure-MoonBit Numerical Linear Algebra** | `qr_thin`, `svd_thin`, `truncated_svd`, `sym_eigen`, `solve_linear`, `solve_regularized_or_pinv` | `info` (mode spectra) | `4.827e-13` vs `scipy.linalg.svd` |
+| **CP / PARAFAC & Kruskal Algebra** | `parafac_als`, `cp_normalize`, `cp_sort_components`, `cp_norm`, `cp_inner`, `cp_mode_dot`, `congruence_coefficient` | `cp` | `1.149e-12` recon, `1.000000` congruence vs TensorLy |
+| **Masked CP-ALS Tensor Completion** | `parafac_als_masked`, `audit_cp_masked` | `complete --mask` | `1.780e-12` held-out recovery (16/80 unseen) |
+| **Non-Negative CP (HALS)** | `non_negative_parafac`, `audit_cp(..., true)` | `ncp` | `8.504e-11` recon, `1.000000` congruence vs `non_negative_parafac_hals` |
+| **Tucker HOSVD / HOOI & Energy Ranks** | `hosvd`, `tucker_hooi`, `tucker_energy_ranks`, `tucker_norm`, `tucker_inner`, `tucker_mode_dot` | `tucker --hosvd\|--hooi` | `4.476e-13` core norm drift, `< 1e-14` orthogonality |
+| **Non-Negative Tucker (HALS + FISTA)** | `non_negative_tucker`, `audit_non_negative_tucker` | `ntucker` | `2.204e-04` on 12×10×8 cube vs `non_negative_tucker_hals` |
+| **Tensor-Train (TT-SVD & Rounding)** | `tt_svd`, `tt_round`, `tt_norm`, `tt_inner`, `tt_add`, `tt_scale` | `tt`, `tt-round` | `2.072e-13` err drift vs `tensorly.decomposition.tensor_train` |
+| **Fail-Closed I/O, Audit & Offline Viz** | `parse_tensor_bytes`, 5× `audit_*`, `render_decomposition_svg`, `render_audit_html` | `audit`, `diff`, `render-svg`, `render-html` | `7.918e-17` `V`/`mV` drift, `0.0` UTF-16LE drift, 10 P0-5 tamper controls |
 
 ---
 
@@ -45,14 +67,14 @@ Raw Bytes (UTF-8 / UTF-8 BOM / UTF-16 LE|BE BOM, <= 16 MiB)
 
 ## Quickstart (Build, Test & Run from Source)
 
-> **Live Package & Green CI**: Published live on [mooncakes.io/docs/lixiaolongmao/tensorly](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`moon add lixiaolongmao/tensorly@0.2.2`). Verified green on GitHub Actions [CI Run 52668329188](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52668329188) (`moonc v1.0.0-rc3`).
+> **Live Package & Green CI**: Published live on [mooncakes.io/docs/lixiaolongmao/tensorly](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`moon add lixiaolongmao/tensorly@0.2.3`). Verified green on GitHub Actions [CI Run 52668719196](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52668719196) (`moonc >= 1.0.0-rc3`).
 
 ### Prerequisites
-- MoonBit toolchain (`moonc >= 1.0.0-rc1`; verified on `moonc v1.0.0-rc3+59b6157b9`)
+- MoonBit toolchain (**`moonc >= 1.0.0-rc3`**; verified on `moonc v1.0.0-rc3+59b6157b9`)
 - Node.js `>= 20` (for JS backend & `tools/tensorly.cjs`)
 - Python `>= 3.11` with `numpy` and `scipy` (for verification & benchmarks)
 
-### Check, Test & Build Across All 3 Backends
+### Check, Test (Debug & Release) & Build Across All 3 Backends
 
 ```bash
 python3 tools/check-moonc-version.py
@@ -62,6 +84,9 @@ moon check --target all --deny-warn
 moon test --target js --deny-warn
 moon test --target wasm-gc --deny-warn
 moon test --target native --deny-warn
+moon test --target js --release --deny-warn
+moon test --target wasm-gc --release --deny-warn
+moon test --target native --release --deny-warn
 moon build --target js --release --deny-warn
 moon build --target wasm-gc --release --deny-warn
 moon build --target native --release --deny-warn

@@ -1,7 +1,7 @@
 # Provenance, Licensing & Clean-Room Sources (`SOURCES.md`)
 
 This document provides a complete three-tier provenance ledger for every algorithm,
-test fixture, and verification reference in `moonbit-tensorly` (`lixiaolongmao/tensorly@0.2.2`).
+test fixture, and verification reference in `moonbit-tensorly` (`lixiaolongmao/tensorly@0.2.3`).
 
 ---
 

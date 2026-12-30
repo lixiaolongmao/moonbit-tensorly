@@ -1,6 +1,22 @@
-# `lixiaolongmao/tensorly` Executable Examples
+# `lixiaolongmao/tensorly` — Pure MoonBit Tensor Decompositions & Multilinear Algebra
 
-These executable `mbt check` examples are verified across `js`, `wasm-gc`, and `native` by `moon test --deny-warn`.
+- **Package**: [`lixiaolongmao/tensorly@0.2.3`](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`Apache-2.0`, `moonc >= 1.0.0-rc3`)
+- **Repository**: https://github.com/lixiaolongmao/moonbit-tensorly
+- **Install**: `moon add lixiaolongmao/tensorly@0.2.3`
+
+| Family | Key Public APIs |
+|---|---|
+| Multilinear Core | `Tensor`, `unfold`, `fold`, `mode_dot`, `multi_mode_dot`, `tensordot`, `outer_product`, `kronecker`, `khatri_rao`, `mttkrp`, `qr_thin`, `svd_thin`, `sym_eigen` |
+| CP & Completion | `parafac_als`, `parafac_als_masked`, `non_negative_parafac`, `cp_norm`, `cp_inner`, `cp_mode_dot`, `cp_sort_components`, `congruence_coefficient` |
+| Tucker | `hosvd`, `tucker_hooi`, `tucker_energy_ranks`, `non_negative_tucker`, `tucker_norm`, `tucker_inner`, `tucker_mode_dot` |
+| Tensor-Train | `tt_svd`, `tt_round`, `tt_norm`, `tt_inner`, `tt_add`, `tt_scale`, `tt_relative_distance` |
+| Fail-Closed I/O & Audit | `parse_tensor_bytes` (UTF-8/UTF-16 BOM, `.tns`/RFC 8259 `.json`), 5× `audit_*`, `render_decomposition_svg`, `render_audit_html` |
+
+Quick local reproduction:
+- Library & doc-tests (debug + `--release`): `moon test --target wasm-gc --deny-warn && moon test --target wasm-gc --release --deny-warn`
+- Built-in demos & CLI: `moon run cmd/main --target wasm-gc` · `node tools/tensorly.cjs info examples/fluorescence_eems_utf16le.tns`
+
+All 8 executable `mbt check` examples below are verified across `js`, `wasm-gc`, and `native` in both debug and `--release` modes with `--deny-warn`.
 
 ## 1. N-D Tensor Unfolding, Folding, and Mode-n Product
 
