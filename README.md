@@ -2,7 +2,7 @@
 
 **Clean-room pure MoonBit multi-way tensor decomposition & multilinear algebra library** inspired by [TensorLy](https://github.com/tensorly/tensorly) (BSD-3-Clause), engineered for zero-dependency execution across **`js`**, **`wasm-gc`**, and **`native`** on MoonBit 1.0 (**`moonc >= 1.0.0-rc3`**, verified on `moonc v1.0.0-rc3+59b6157b9`).
 
-> **Install & Live Package**: [`lixiaolongmao/tensorly@0.2.3`](https://mooncakes.io/docs/lixiaolongmao/tensorly) on `mooncakes.io` · GitHub Actions [CI Run 52668719196](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52668719196) (`js` / `wasm-gc` / `native` debug + `--release` `--deny-warn`) · Verbatim OSI **Apache-2.0**
+> **Install & Live Package**: [`lixiaolongmao/tensorly@0.2.3`](https://mooncakes.io/docs/lixiaolongmao/tensorly) on `mooncakes.io` · GitHub Actions [CI Run 52773211828](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52773211828) (`js` / `wasm-gc` / `native` debug + `--release` `--deny-warn`) · Verbatim OSI **Apache-2.0**
 
 ```bash
 moon add lixiaolongmao/tensorly@0.2.3
@@ -67,7 +67,7 @@ Raw Bytes (UTF-8 / UTF-8 BOM / UTF-16 LE|BE BOM, <= 16 MiB)
 
 ## Quickstart (Build, Test & Run from Source)
 
-> **Live Package & Green CI**: Published live on [mooncakes.io/docs/lixiaolongmao/tensorly](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`moon add lixiaolongmao/tensorly@0.2.3`). Verified green on GitHub Actions [CI Run 52668719196](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52668719196) (`moonc >= 1.0.0-rc3`).
+> **Live Package & Green CI**: Published live on [mooncakes.io/docs/lixiaolongmao/tensorly](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`moon add lixiaolongmao/tensorly@0.2.3`). Verified green on GitHub Actions [CI Run 52773211828](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52773211828) (`moonc >= 1.0.0-rc3`).
 
 ### Prerequisites
 - MoonBit toolchain (**`moonc >= 1.0.0-rc3`**; verified on `moonc v1.0.0-rc3+59b6157b9`)

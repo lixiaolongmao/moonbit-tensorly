@@ -4,7 +4,7 @@
 - 项目名称：moonbit-tensorly：纯 MoonBit 多维张量分解与多重线性代数库（`lixiaolongmao/tensorly`）
 - 参赛者：lixiaolongmao
 - 联系方式：https://github.com/lixiaolongmao/moonbit-tensorly
-- GitHub 仓库链接：https://github.com/lixiaolongmao/moonbit-tensorly（含 27 个有效 commits；GitHub Actions CI Run 52668719196 全绿）
+- GitHub 仓库链接：https://github.com/lixiaolongmao/moonbit-tensorly（含 28 个有效 commits；GitHub Actions CI Run 52773211828 全绿）
 - mooncakes.io 在线包：https://mooncakes.io/docs/lixiaolongmao/tensorly（`moon add lixiaolongmao/tensorly@0.2.3`，已实测在线安装）
 - 项目方向：MoonBit 科学计算基础库 / 多重线性代数基础设施
 - 是否为移植项目：是（洁净室移植自 TensorLy，BSD-3-Clause）
