@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package integrity & 9-mutant adversarial ZIP rejection gate for `lixiaolongmao/tensorly`."""
+"""Package integrity & 10-mutant adversarial ZIP rejection gate for `lixiaolongmao/tensorly`."""
 
 from __future__ import annotations
 
@@ -86,6 +86,18 @@ def main() -> int:
         (
             "9_leaked_git_head",
             lambda xs: xs + [(".git/HEAD", b"ref: refs/heads/main\n")],
+        ),
+        (
+            "10_stripped_NOTICE_upstream_clause",
+            lambda xs: [
+                (
+                    n,
+                    b"Copyright 2026 lixiaolongmao\nUpstream: TensorLy (BSD 3-Clause License)\n",
+                )
+                if n == "NOTICE"
+                else (n, d)
+                for n, d in xs
+            ],
         ),
     ]
 

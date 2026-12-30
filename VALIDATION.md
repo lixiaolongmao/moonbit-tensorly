@@ -1,7 +1,7 @@
 # Verification, Numerical Accuracy & Benchmark Report (`VALIDATION.md`)
 
 All measurements in this report were captured on **`moonc v1.0.0-rc3+59b6157b9`** (`moon 0.1.20261218`),
-Node.js `v24.18.0`, Python `3.13.9`, NumPy `2.5.1`, and SciPy `1.18.1` for `lixiaolongmao/tensorly@0.2.1`.
+Node.js `v24.18.0`, Python `3.13.9`, NumPy `2.5.1`, and SciPy `1.18.1` for `lixiaolongmao/tensorly@0.2.2`.
 
 ---
 
@@ -77,14 +77,14 @@ To eliminate self-consistent audit illusions, `audit_cp`, `audit_cp_masked`, `au
 ## 5. CLI Contract, Encoding & Package Mutant Gates
 
 - **CLI Contract Suite (`tools/ci-consumers.py`)**: **44 / 44 PASS** across all 13 subcommands (`info`, `unfold`, `cp`, `ncp`, `tucker`, `ntucker`, `complete`, `tt`, `tt-round`, `audit`, `diff`, `render-svg`, `render-html`), verifying exit codes `0`/`2`/`3`, `--stdin`, `--mask`, `--out`, `--exclusive` atomic write collision rejection, 16 MiB size cap, duplicate `.tns` directive / duplicate JSON key / conflicting JSON `shape`-vs-nested-`data` rejection, UTF-8/UTF-8 BOM/UTF-16 LE BOM/UTF-16 BE BOM acceptance, overlong UTF-8/NUL/odd-length UTF-16 rejection, non-ASCII/space paths, and cross-CWD invocation.
-- **Package Integrity & Adversarial Mutant Gate (`tools/ci-package.py`)**: Real `moon package` archive PASS (all 8 required compliance/docs/bench artifacts present, verbatim Apache-2.0 SHA-256 verified, zero `.git`/`_build`/`verification` leakage); **9 / 9 adversarial ZIP mutants rejected**.
+- **Package Integrity & Adversarial Mutant Gate (`tools/ci-package.py`)**: Real `moon package` archive PASS (all 11 required compliance/docs/manifest/bench artifacts present, verbatim Apache-2.0 SHA-256 and verbatim upstream BSD-3-Clause `NOTICE` verified, zero `.git`/`_build`/`verification` leakage); **10 / 10 adversarial ZIP mutants rejected**.
 - **Static Safety Audit (all non-test `.mbt` files)**: **0** `.unwrap()`, **0** `panic()`, **0** `abort()`, **0** `todo()`, **0** `Err(_) => ()`, **0** `_ => ()`.
 
 ---
 
 ## 6. Out-of-Spec Non-Goals (Explicit Boundary)
 
-The following capabilities lie outside the core pure-MoonBit dense multilinear decomposition scope of `v0.2.1` and are intentionally excluded rather than silently stubbed:
+The following capabilities lie outside the core pure-MoonBit dense multilinear decomposition scope of `v0.2.2` and are intentionally excluded rather than silently stubbed:
 
 - GPU / CUDA / PyTorch / JAX / CuPy autograd backend dispatch (this package is a zero-FFI pure-MoonBit numerical core running natively across JS, Wasm-GC, and Native).
 - Native compressed sparse storage kernels (CSF/HiCOO) for billion-entry sparse tensors (`# FORMAT: coo` currently validates and materializes into bounded dense tensors within `max_tensor_elements`).

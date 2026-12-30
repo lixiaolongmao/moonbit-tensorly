@@ -1,7 +1,7 @@
 # Provenance, Licensing & Clean-Room Sources (`SOURCES.md`)
 
 This document provides a complete three-tier provenance ledger for every algorithm,
-test fixture, and verification reference in `moonbit-tensorly` (`lixiaolongmao/tensorly@0.2.1`).
+test fixture, and verification reference in `moonbit-tensorly` (`lixiaolongmao/tensorly@0.2.2`).
 
 ---
 
@@ -9,8 +9,9 @@ test fixture, and verification reference in `moonbit-tensorly` (`lixiaolongmao/t
 
 | Component | License | Legal Provenance |
 |---|---|---|
-| `lixiaolongmao/tensorly` core MoonBit library, `cmd/*`, `js/*`, `tools/*`, `examples/*` | **Apache-2.0** (verbatim OSI text, 11,358 B LF, SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`) | Original clean-room implementation by `lixiaolongmao` |
-| Upstream API & multilinear convention inspiration (`TensorLy`) | **BSD-3-Clause** (`Copyright (c) 2016-2026, TensorLy Developers`, `https://github.com/tensorly/tensorly`) | Public API conventions only; **zero** Python/C code or copyrighted datasets copied. Attribution preserved in `NOTICE`. |
+| `lixiaolongmao/tensorly` core MoonBit library, `cmd/*`, `js/*`, `tools/*`, `examples/*.{tns,json}` | **Apache-2.0** (verbatim OSI text, 11,358 B LF, SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`) | Original clean-room implementation by `lixiaolongmao` and `moonbit-tensorly` contributors |
+| Standalone public consumer (`examples/public_consumer/*`) | **Apache-2.0** (excluded from published MoonBit package via `.moonignore`) | Original standalone external integration test verified in CI across `js`, `wasm-gc`, and `native` |
+| Upstream API & multilinear convention inspiration (`TensorLy`) | **BSD-3-Clause** (`Copyright (c) 2016 The tensorly Developers. All rights reserved.`, `https://github.com/tensorly/tensorly/blob/main/LICENSE.txt`) | Public API conventions only; **zero** Python/C code or copyrighted datasets copied. Full verbatim upstream BSD 3-Clause text & non-endorsement notice preserved in `NOTICE`. |
 | Offline verification oracles (`verification/verify_oracle.py`, `verification/verify_tensorly.py`) | **Apache-2.0** (excluded from published MoonBit package via `.moonignore`) | Invokes external NumPy/SciPy/TensorLy strictly as offline CI comparison processes; never linked into or distributed inside the MoonBit package archive. |
 
 ---
@@ -50,4 +51,4 @@ All numerical kernels in `linalg.mbt`, `tensor.mbt`, `tenalg.mbt`, `cp.mbt`, `tu
 ## 4. Packaging Isolation Guarantee
 
 - `.moonignore` excludes `_build/`, `target/`, `.git/`, `.github/`, `.mooncakes/`, `verification/`, `examples/public_consumer/`, `__pycache__/`, and `node_modules/` from `moon package`.
-- `tools/ci-package.py` verifies every real `moon package` archive via `tools/verify-package.py` and proves **9/9** adversarial ZIP mutants (missing/corrupted `LICENSE`, missing compliance docs, leaked `verification/` or `.git/`) are rejected fail-closed.
+- `tools/ci-package.py` verifies every real `moon package` archive via `tools/verify-package.py` and proves **10/10** adversarial ZIP mutants (missing/corrupted `LICENSE`, stripped upstream BSD-3-Clause `NOTICE`, missing compliance docs, leaked `verification/` or `.git/`) are rejected fail-closed.

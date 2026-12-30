@@ -6,7 +6,7 @@ const path = require("path");
 const crypto = require("crypto");
 
 const SCHEMA = "lixiaolongmao.tensorly.v1";
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const MAX_INPUT_BYTES = 16 * 1024 * 1024; // 16 MiB fail-closed cap
 
 function errorJson(code, message) {

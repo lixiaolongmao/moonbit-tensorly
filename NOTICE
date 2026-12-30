@@ -1,5 +1,5 @@
 moonbit-tensorly (`lixiaolongmao/tensorly`)
-Copyright 2026 lixiaolongmao
+Copyright 2026 lixiaolongmao and moonbit-tensorly contributors
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ========================================================================
-Upstream Design & Algorithmic Attribution
+Upstream Design, Algorithmic Attribution & Non-Endorsement Notice
 ========================================================================
 
 This project is an original clean-room MoonBit implementation inspired by
@@ -23,12 +23,57 @@ CP tensors, Tucker core-and-factors representation, and Tensor-Train MPS
 cores), and multilinear algebra workflows of TensorLy:
 
   - Upstream project: TensorLy (https://github.com/tensorly/tensorly)
-  - Upstream copyright: Copyright (c) 2016-2026, TensorLy Developers
+  - Upstream license URL: https://github.com/tensorly/tensorly/blob/main/LICENSE.txt
+  - Upstream copyright: Copyright (c) 2016 The tensorly Developers. All rights reserved.
   - Upstream license: BSD 3-Clause License (permissive; compatible with Apache-2.0)
+
+Non-Endorsement Notice: `moonbit-tensorly` (`lixiaolongmao/tensorly`) is
+an independent community clean-room implementation and is not affiliated
+with, sponsored by, or endorsed by the tensorly Developers or its
+contributors.
 
 No Python/C source code or copyrighted dataset files from TensorLy are
 copied into this package. All numerical linear algebra (one-sided Jacobi
-SVD, Householder QR, symmetric eigensolver), tensor decompositions
-(CP/PARAFAC ALS, Non-Negative CP, Tucker HOSVD/HOOI, TT-SVD, TT-Rounding),
-parsers, audit certificates, and SVG/HTML generators are implemented from
-first principles in pure MoonBit.
+SVD, Householder QR, symmetric eigensolver, Hungarian assignment), tensor
+decompositions (CP/PARAFAC ALS, Masked CP Completion, Non-Negative CP,
+Tucker HOSVD/HOOI, Non-Negative Tucker, TT-SVD, TT-Rounding), parsers,
+audit certificates, and SVG/HTML generators are implemented from first
+principles in pure MoonBit.
+
+For complete license transparency and compliance with permissive upstream
+attribution requirements, the full verbatim BSD 3-Clause License text from
+TensorLy (`LICENSE.txt`) is preserved below:
+
+------------------------------------------------------------------------
+BSD 3-Clause License
+
+Copyright (c) 2016 The tensorly Developers.
+All rights reserved.
+
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+  a. Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+  b. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in the
+     documentation and/or other materials provided with the distribution.
+  c. Neither the name of the tensorly Developers  nor the names of
+     its contributors may be used to endorse or promote products
+     derived from this software without specific prior written
+     permission.
+
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+DAMAGE.
+------------------------------------------------------------------------

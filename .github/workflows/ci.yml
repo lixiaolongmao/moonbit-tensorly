@@ -58,7 +58,7 @@ jobs:
           moon build --target wasm-gc --release --deny-warn
           moon build --target native --release --deny-warn
 
-      - name: 7. Package integrity & 9-mutant ZIP rejection gate
+      - name: 7. Package integrity & 10-mutant ZIP rejection gate
         run: python3 tools/ci-package.py
 
       - name: 8. CLI subprocess contract tests (44 tests)

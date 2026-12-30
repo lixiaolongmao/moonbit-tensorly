@@ -79,6 +79,27 @@ def verify_zip(zip_path: Path) -> tuple[bool, list[str]]:
                         f"LICENSE SHA-256 mismatch: len={len(lic_bytes)} sha256={sha} "
                         f"(expected len={APACHE2_LEN} sha256={APACHE2_SHA256})"
                     )
+
+            # 4. NOTICE verbatim upstream BSD-3-Clause attribution & anti-placeholder check
+            if "NOTICE" in seen:
+                try:
+                    notice_txt = zf.read("NOTICE").decode("utf-8")
+                except UnicodeDecodeError as exc:
+                    errors.append(f"NOTICE is not valid UTF-8: {exc}")
+                else:
+                    if "moonport" in notice_txt.lower():
+                        errors.append("NOTICE still contains placeholder 'moonport' attribution")
+                    required_notice_clauses = (
+                        "Copyright (c) 2016 The tensorly Developers",
+                        "Redistributions of source code",
+                        "Neither the name of the tensorly Developers",
+                        'THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"',
+                    )
+                    for clause in required_notice_clauses:
+                        if clause not in notice_txt:
+                            errors.append(
+                                f"NOTICE missing required verbatim upstream BSD-3-Clause text: {clause!r}"
+                            )
     except zipfile.BadZipFile as exc:
         return False, [f"Corrupt ZIP archive: {exc}"]
     return len(errors) == 0, errors

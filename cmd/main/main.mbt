@@ -4,7 +4,7 @@ fn main {
     Err(e) => println("ERROR: " + e.message())
     Ok(doc) => {
       let x = doc.tensor()
-      println("=== moonbit-tensorly Demo (lixiaolongmao/tensorly@0.2.1) ===")
+      println("=== moonbit-tensorly Demo (lixiaolongmao/tensorly@0.2.2) ===")
       println(
         "Document: " +
         doc.name() +

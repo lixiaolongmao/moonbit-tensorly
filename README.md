@@ -39,13 +39,13 @@ Raw Bytes (UTF-8 / UTF-8 BOM / UTF-16 LE|BE BOM, <= 16 MiB)
 | `examples/` | 10 fixtures (rank-2 JSON, fluorescence EEM `V`/`mV`/`UTF-16LE` twins, 4-D field, sparse COO, Fortran `ORDER: F`, 20%-missing sensor array + mask, 12×10×8 hyperspectral cube) |
 | `examples/public_consumer/` | Standalone external consumer verified against the real packaged ZIP on all 3 backends |
 | `tensorly_test.mbt`, `v02_test.mbt`, `audit_tamper_test.mbt`, `README.mbt.md` | 97 tests × 3 backends (incl. 10 P0-5 tamper negative controls, 1D/2D/5D coverage, and 8 `mbt check` doc-tests) |
-| `tools/*.py`, `verification/*.py` | Compiler floor, 9-mutant package gate, 44 CLI contract tests, benchmarks, NumPy/SciPy & TensorLy oracles |
+| `tools/*.py`, `verification/*.py` | Compiler floor, 10-mutant package gate, 44 CLI contract tests, benchmarks, NumPy/SciPy & TensorLy oracles |
 
 ---
 
 ## Quickstart (Build, Test & Run from Source)
 
-> **Live Package & Green CI**: Published live on [mooncakes.io/docs/lixiaolongmao/tensorly](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`moon add lixiaolongmao/tensorly@0.2.1`). Verified green on GitHub Actions [CI Run 52559901342](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52559901342) (`moonc v1.0.0-rc3`).
+> **Live Package & Green CI**: Published live on [mooncakes.io/docs/lixiaolongmao/tensorly](https://mooncakes.io/docs/lixiaolongmao/tensorly) (`moon add lixiaolongmao/tensorly@0.2.2`). Verified green on GitHub Actions [CI Run 52561197611](https://github.com/lixiaolongmao/moonbit-tensorly/actions/runs/52561197611) (`moonc v1.0.0-rc3`).
 
 ### Prerequisites
 - MoonBit toolchain (`moonc >= 1.0.0-rc1`; verified on `moonc v1.0.0-rc3+59b6157b9`)
@@ -78,7 +78,7 @@ moon run cmd/render_html --target wasm-gc > dashboard.html
 
 ### Library Usage Example
 
-See [examples/public_consumer/](examples/public_consumer/main.mbt) for a complete standalone consumer and [README.mbt.md](README.mbt.md) for 6 executable `mbt check` doc-tests:
+See [examples/public_consumer/](examples/public_consumer/main.mbt) for a complete standalone consumer and [README.mbt.md](README.mbt.md) for 8 executable `mbt check` doc-tests:
 
 ```moonbit
 // moon.pkg: import { "lixiaolongmao/tensorly" @tensorly }
@@ -217,5 +217,5 @@ Measured on `moonc v1.0.0-rc3+59b6157b9` (1 warmup + 5 timed Release runs, full 
 
 - **Zero Static Safety Violations & Zero Platform `@math.` Transcendental Drift** across all non-test `.mbt` files: **0** `.unwrap()`, **0** `panic()`, **0** `abort()`, **0** `todo()`, **0** `Err(_) => ()`, **0** `_ => ()`, **0** `@math.` calls (`moon.pkg` has zero imports).
 - **97 / 97 MoonBit Tests × 3 Backends** (`--deny-warn`), including **10 P0-5 negative-control tamper tests** (`audit_tamper_test.mbt`), **1-D/2-D/4-D/5-D** arbitrary-order & public-API guard tests (`v02_test.mbt`), plus **8 `README.mbt.md` `mbt check` doc-tests**.
-- **44 / 44 CLI Contract Tests** (`tools/ci-consumers.py`), **9 / 9 Adversarial ZIP Mutants Rejected** (`tools/ci-package.py`), and **3-Backend Public Consumer Parity** (`tools/ci-public-consumer.py`).
-- **License & Provenance**: Verbatim OSI **Apache-2.0** ([LICENSE](LICENSE), SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`); upstream TensorLy (BSD-3-Clause) attribution in [NOTICE](NOTICE); 3-tier fixture & literature provenance in [SOURCES.md](SOURCES.md); full verification & non-goals in [VALIDATION.md](VALIDATION.md); 1-page proposal in [PROPOSAL.md](PROPOSAL.md).
+- **44 / 44 CLI Contract Tests** (`tools/ci-consumers.py`), **10 / 10 Adversarial ZIP Mutants Rejected** (`tools/ci-package.py`), and **3-Backend Public Consumer Parity** (`tools/ci-public-consumer.py`).
+- **License & Provenance**: Verbatim OSI **Apache-2.0** ([LICENSE](LICENSE), SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`); verbatim upstream TensorLy BSD-3-Clause license text & non-endorsement attribution in [NOTICE](NOTICE); 3-tier fixture & literature provenance in [SOURCES.md](SOURCES.md); full verification & non-goals in [VALIDATION.md](VALIDATION.md); 1-page proposal in [PROPOSAL.md](PROPOSAL.md).
